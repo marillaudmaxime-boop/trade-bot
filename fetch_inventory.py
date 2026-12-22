@@ -66,10 +66,23 @@ for t in TYPES:
 
 # Newer item types (dynamic heads...) are not in the legacy collectibles list. Read the general inventory
 # for those types and keep only items that Rolimons knows as limiteds.
+import re
+
 try:
-    known = {i[0] for i in json.load(open("docs/items.json"))}
+    listing = json.load(open("docs/items.json"))
 except Exception:
-    known = set()
+    listing = []
+known = {i[0] for i in listing}
+by_name = {}
+for i in listing:
+    by_name.setdefault(i[1].strip().lower(), []).append(i)
+
+
+def match_by_name(name):
+    """Dynamic heads have new asset IDs. Match them to the Rolimons item with the same name (unique names only)."""
+    clean = re.sub(r"\s*-\s*(dynamic head|head)\s*$", "", name.strip(), flags=re.I).strip().lower()
+    hits = by_name.get(clean, [])
+    return hits[0] if len(hits) == 1 else None
 for kind in ("DynamicHead", "Head", "Face"):
     cursor, found = "", 0
     while True:
@@ -83,11 +96,15 @@ for kind in ("DynamicHead", "Head", "Face"):
             print("v2 inventory", kind, "sample keys:", sorted(rows[0].keys()))
         for n, it in enumerate(rows):
             aid = it.get("assetId") or it.get("id")
-            print("  seen", kind, aid, it.get("name"), "| in Rolimons list:", aid in known)
+            nm = it.get("assetName") or it.get("name", "")
+            if aid not in known and kind == "DynamicHead":
+                m = match_by_name(nm)
+                if m:
+                    aid, nm = m[0], m[1].strip()
             if aid in known:
                 key = it.get("userAssetId") or it.get("instanceId") or it.get("collectibleItemInstanceId") or f"{kind}-{aid}-{found}-{n}"
                 if key not in owned:
-                    owned[key] = {"assetId": aid, "name": it.get("assetName") or it.get("name", ""), "recentAveragePrice": 0}
+                    owned[key] = {"assetId": aid, "name": nm, "recentAveragePrice": 0}
         found += len(rows)
         cursor = data.get("nextPageCursor")
         if not cursor:

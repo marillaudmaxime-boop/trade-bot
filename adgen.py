@@ -34,6 +34,26 @@ def _inventory(user_id: int, cookie: str):
     return _cache["items"]
 
 
+INV_FILE = Path(__file__).resolve().parent / os.environ.get("INV_FILE", "docs/inventory.json")
+
+
+def _owned_counts():
+    """{item id: copies owned} from the inventory file the update-items job refreshes. None if unavailable."""
+    try:
+        data = json.loads(INV_FILE.read_text())
+        counts = {int(row[0]): int(row[2]) for row in data}
+        return counts or None  # an empty file means the download failed: do not filter
+    except Exception:
+        return None
+
+
+def _owns(ad: dict, counts: dict) -> bool:
+    need = {}
+    for i in ad.get("offer_item_ids", []):
+        need[i] = need.get(i, 0) + 1
+    return all(counts.get(i, 0) >= n for i, n in need.items())
+
+
 def random_ad(user_id: int, cookie: str) -> dict:
     """Dispatcher: config 'mode' is 'fixed' (your own ads), 'random', or 'mixed'."""
     cfg = json.loads(CONFIG_FILE.read_text())
@@ -41,6 +61,12 @@ def random_ad(user_id: int, cookie: str) -> dict:
     ads = [a for a in cfg.get("ads", []) if not a.get("disabled")]
     banned = set(cfg.get("not_for_trade", []))
     ads = [a for a in ads if not banned & set(a.get("offer_item_ids", []))]  # never offer banned items
+    counts = _owned_counts()
+    if counts is not None:
+        owned = [a for a in ads if _owns(a, counts)]
+        if len(owned) < len(ads):
+            print(f"Skipping {len(ads) - len(owned)} ad(s) offering items not in your inventory")
+        ads = owned
     if mode == "fixed" and not ads:
         raise RuntimeError("mode is fixed but config.json has no usable ads yet")
     if mode == "fixed":

@@ -23,6 +23,7 @@ jobs:
           ROBLOX_USER_ID: ${{ secrets.ROBLOX_USER_ID_2 }}
           ROLI_VERIFICATION: ${{ secrets.ROLI_VERIFICATION_2 }}
           CONFIG_FILE: config_ami.json
+          INV_FILE: docs/ami/inventory.json
           ADS_PER_RUN: "3"
         run: |
           if [ -z "$ROBLOX_USER_ID" ] || [ -z "$ROLI_VERIFICATION" ]; then

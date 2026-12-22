@@ -1,20 +1,39 @@
 {
   "mode": "fixed",
-
-  "ads": [
-    { "name": "Ad 1", "offer_item_ids": [1111111], "request_item_ids": [],        "request_tags": ["any"] },
-    { "name": "Ad 2", "offer_item_ids": [2222222], "request_item_ids": [3333333], "request_tags": [] },
-    { "name": "Ad 3", "offer_item_ids": [4444444, 5555555], "request_item_ids": [], "request_tags": ["upgrade", "demand"] },
-    { "name": "Ad 4", "offer_item_ids": [6666666], "request_item_ids": [],        "request_tags": ["rares"] },
-    { "name": "Ad 5", "offer_item_ids": [7777777], "request_item_ids": [8888888, 9999999], "request_tags": [] }
+  "ads": [],
+  "not_for_trade": [
+    111111111,
+    222222222
   ],
-
-  "not_for_trade": [111111111, 222222222],
-  "not_for_trade_names": ["nft"],
-
+  "not_for_trade_names": [
+    "nft"
+  ],
   "for_trade": [],
   "wanted_item_ids": [],
-  "request_tags_pool": [["any"], ["upgrade"], ["upgrade", "demand"], ["rares"], ["adds"]],
-  "offer_count": [1, 2],
-  "request_count": [0, 2]
+  "request_tags_pool": [
+    [
+      "any"
+    ],
+    [
+      "upgrade"
+    ],
+    [
+      "upgrade",
+      "demand"
+    ],
+    [
+      "rares"
+    ],
+    [
+      "adds"
+    ]
+  ],
+  "offer_count": [
+    1,
+    2
+  ],
+  "request_count": [
+    0,
+    2
+  ]
 }

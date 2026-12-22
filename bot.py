@@ -41,9 +41,9 @@ def load_env():
 
 load_env()
 USER_ID = int(os.environ["ROBLOX_USER_ID"])
-ROBLOSECURITY = os.environ["ROBLOSECURITY"]
-ROLI_VERIFICATION = os.environ["ROLI_VERIFICATION"]  # value of the _RoliVerification cookie
-DISCORD_WEBHOOK = os.environ.get("DISCORD_WEBHOOK_URL", "")
+ROBLOSECURITY = "".join(os.environ["ROBLOSECURITY"].split())  # strip stray spaces/newlines from pasted secret
+ROLI_VERIFICATION = "".join(os.environ["ROLI_VERIFICATION"].split())  # value of the _RoliVerification cookie
+DISCORD_WEBHOOK = os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
 NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "")  # optional phone push via https://ntfy.sh
 AD_INTERVAL = max(16 * 60, int(os.environ.get("AD_INTERVAL_SECONDS", 16 * 60)))  # Rolimons: 1 ad / 15 min
 TRADE_POLL = max(30, int(os.environ.get("TRADE_POLL_SECONDS", 60)))

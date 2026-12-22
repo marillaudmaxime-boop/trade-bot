@@ -41,7 +41,9 @@ def random_ad(user_id: int, cookie: str) -> dict:
     ads = [a for a in cfg.get("ads", []) if not a.get("disabled")]
     banned = set(cfg.get("not_for_trade", []))
     ads = [a for a in ads if not banned & set(a.get("offer_item_ids", []))]  # never offer banned items
-    if mode == "fixed" and ads:
+    if mode == "fixed" and not ads:
+        raise RuntimeError("mode is fixed but config.json has no usable ads yet")
+    if mode == "fixed":
         ad = ads[int(time.time() // 900) % len(ads)]  # rotate in order, one per 15-min slot
         return {k: ad.get(k, []) for k in ("offer_item_ids", "request_item_ids", "request_tags")}
     if mode == "mixed" and ads and random.random() < 0.5:

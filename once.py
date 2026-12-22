@@ -10,10 +10,15 @@ import bot
 
 def main():
     import adgen
-    try:
-        bot.post_ad(adgen.random_ad(bot.USER_ID, bot.ROBLOSECURITY))
-    except Exception as e:
-        bot.log.warning("Ad error: %s", e)
+    import os
+    n = int(os.environ.get("ADS_PER_RUN", "1"))
+    for i in range(n):
+        try:
+            bot.post_ad(adgen.random_ad(bot.USER_ID, bot.ROBLOSECURITY))
+        except Exception as e:
+            bot.log.warning("Ad error: %s", e)
+        if n > 1:
+            time.sleep(15 * 60 + 15)  # Rolimons allows one ad per 15 minutes
 
     seen = set(json.loads(bot.SEEN_FILE.read_text())) if bot.SEEN_FILE.exists() else None
     r = bot.rbx_get("https://trades.roblox.com/v1/trades/Inbound", limit=25, sortOrder="Desc")

@@ -49,6 +49,8 @@ textarea{font-family:var(--mono);font-size:12px;min-height:110px;resize:vertical
 .sheet.open{display:flex}
 .panel{background:var(--card);width:100%;max-width:720px;max-height:82%;border-radius:16px 16px 0 0;padding:14px;display:flex;flex-direction:column;gap:10px}
 .results{overflow-y:auto;display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.invrow{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.invrow span{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
 .res{display:flex;justify-content:space-between;gap:10px;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 4px}
 .res b{font-weight:500}
 .res span{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -69,6 +71,11 @@ textarea{font-family:var(--mono);font-size:12px;min-height:110px;resize:vertical
       <textarea id="itemPaste" placeholder="Paste the item data here" aria-label="Rolimons item data"></textarea>
       <div class="row"><button class="primary" id="loadItems">Load items</button><span id="loadMsg" class="note"></span></div>
     </div>
+  </section>
+
+  <section class="card" id="invCard">
+    <div class="row between"><h2>Your inventory</h2><span id="invStatus" class="mute"></span></div>
+    <div id="invList"><p class="mute">Not loaded yet. It updates every 6 hours.</p></div>
   </section>
 
   <section class="card">
@@ -124,7 +131,8 @@ let target=null;
 
 const blank=n=>({name:'Ad '+n,offer:[],request:[],tags:[],off:false});
 const fmt=v=>v>=1e6?(v/1e6).toFixed(2).replace(/\.?0+$/,'')+'M':v>=1e3?(v/1e3).toFixed(1).replace(/\.0$/,'')+'K':String(v||0);
-const info=id=>items[id]||{n:'Item '+id,a:'',v:0};
+let inv=[];const invName={};
+const info=id=>items[id]||{n:invName[id]||'Item '+id,a:'',v:0};
 
 function save(){try{localStorage.setItem('tab-state',JSON.stringify(st))}catch(e){}}
 function loadSaved(){try{const s=JSON.parse(localStorage.getItem('tab-state'));if(s&&s.ads)st=s}catch(e){}
@@ -191,7 +199,14 @@ function out(){
   const o={};order.forEach(k=>o[k]=cfg[k]);
   $('out').value=JSON.stringify(o,null,2);
 }
-function renderAll(){$('mode').value=st.mode;renderAds();renderNft();out();save()}
+function renderInv(){
+  if(!inv.length)return;
+  const rows=inv.map(x=>({n:x.n,c:x.c,v:(items[x.id]||{v:0}).v})).sort((a,b)=>b.v*b.c-a.v*a.c);
+  const total=rows.reduce((t,r)=>t+r.v*r.c,0),copies=rows.reduce((t,r)=>t+r.c,0);
+  $('invStatus').textContent=copies+' items · '+fmt(total);
+  $('invList').innerHTML=rows.map(r=>`<div class="invrow"><b style="font-weight:500">${esc(r.n)}${r.c>1?' ×'+r.c:''}</b><span>${r.v?fmt(r.v*r.c):'no value'}</span></div>`).join('');
+}
+function renderAll(){$('mode').value=st.mode;renderInv();renderAds();renderNft();out();save()}
 
 document.addEventListener('click',e=>{
   const b=e.target.closest('button[data-act]');if(!b)return;
@@ -242,6 +257,11 @@ function showResults(){
   if(/^\d{4,}$/.test(raw)&&!items[raw])h=`<button class="res" data-pick="${raw}"><b>Add item ID ${raw}</b><span>ID</span></button>`;
   if(!list.length){
     h+=`<p class="mute" style="padding:12px 4px">No item list yet, so names can't be searched.</p><button class="primary" id="goLoad">Load the item list</button>`;
+  }else if(!q&&target&&target.side==='offer'&&inv.length){
+    h+=`<p class="mute" style="padding:8px 4px">Your items, highest value first. Tap one to add it. Items you own twice can be added twice.</p>`+
+      inv.filter(x=>!st.nft.includes(x.id)).map(x=>({x,left:x.c-st.ads[target.ai].offer.filter(i=>i===x.id).length}))
+        .filter(r=>r.left>0).sort((a,b)=>info(b.x.id).v-info(a.x.id).v)
+        .map(r=>`<button class="res" data-pick="${r.x.id}"><b>${esc(r.x.n)}${r.left>1?' ×'+r.left:''}</b><span>${info(r.x.id).v?fmt(info(r.x.id).v):r.x.id}</span></button>`).join('');
   }else if(!q){
     h+=`<p class="mute" style="padding:12px 4px">Type a name. The 3 closest items show here.</p>`;
   }else{
@@ -258,7 +278,9 @@ $('results').addEventListener('click',e=>{
 $('results').onclick=e=>{
   const b=e.target.closest('[data-pick]');if(!b||!target)return;const id=+b.dataset.pick;
   if(target.side==='nft'){if(!st.nft.includes(id))st.nft.push(id)}
-  else{const arr=st.ads[target.ai][target.side];if(arr.length<4&&!arr.includes(id))arr.push(id)}
+  else{const arr=st.ads[target.ai][target.side];
+    const owned=(inv.find(x=>x.id===id)||{c:1}).c,used=arr.filter(x=>x===id).length;
+    if(arr.length<4&&(target.side==='request'?used<4:used<owned))arr.push(id)}
   closeSheet();renderAll();
 };
 
@@ -285,7 +307,10 @@ $('doImp').onclick=()=>{
 async function autoLoad(){ // works when the panel is hosted next to items.json (GitHub Pages)
   try{const r=await fetch('items.json',{cache:'no-cache'});if(!r.ok)return;
     const arr=await r.json();if(!Array.isArray(arr)||!arr.length||!Array.isArray(arr[0]))return;
-    setItems(arr);try{localStorage.setItem('tab-items',JSON.stringify(arr))}catch(e){}renderAll()}catch(e){}}
+    setItems(arr);try{localStorage.setItem('tab-items',JSON.stringify(arr))}catch(e){}renderAll()}catch(e){}
+  try{const r=await fetch('inventory.json',{cache:'no-cache'});if(!r.ok)return;
+    const a=await r.json();if(!Array.isArray(a)||!Array.isArray(a[0]))return;
+    inv=a.map(([id,n,c])=>({id,n,c}));inv.forEach(x=>invName[x.id]=x.n);renderAll()}catch(e){}}
 loadSaved();renderAll();autoLoad();
 </script>
 </body>

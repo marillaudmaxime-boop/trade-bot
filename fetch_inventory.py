@@ -10,7 +10,8 @@ import requests
 uid = os.environ["ROBLOX_USER_ID"].strip()
 TYPES = [None, "Face", "Head", "Hat", "Gear", "HairAccessory", "FaceAccessory", "NeckAccessory",
          "ShoulderAccessory", "FrontAccessory", "BackAccessory", "WaistAccessory", "Shirt", "Pants",
-         "TShirt", "Package", "Torso", "RightArm", "LeftArm", "LeftLeg", "RightLeg"]
+         "TShirt", "Package", "Torso", "RightArm", "LeftArm", "LeftLeg", "RightLeg",
+         "DynamicHead", "EyebrowAccessory", "EyelashAccessory", "EmoteAnimation", "MoodAnimation"]
 owned = {}  # userAssetId -> item
 fatal = False
 

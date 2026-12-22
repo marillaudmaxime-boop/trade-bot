@@ -22,7 +22,8 @@ def main():
     bot.log.info("Roblox inbound trades: HTTP %s", r.status_code)
     if r.status_code == 401:
         bot.log.warning("Roblox rejected the cookie (401): %s", r.text[:150])
-        bot.notify("Roblox bot", "Your .ROBLOSECURITY cookie expired. Update the GitHub secret.")
+        if int(time.time() // 3600) % 6 == 0:  # at most about once every 6 hours, not on every run
+            bot.notify("Roblox bot", "Your .ROBLOSECURITY cookie expired. Update the GitHub secret.")
         return
     if r.status_code != 200:
         bot.log.warning("Trades poll HTTP %s: %s", r.status_code, r.text[:150])

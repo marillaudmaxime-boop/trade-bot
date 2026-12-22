@@ -5,14 +5,12 @@
       "name": "Ad 1",
       "offer_item_ids": [
         17237675,
-        56561579,
-        1080949,
-        20643315
+        56561579
       ],
       "request_item_ids": [
-        1743903423,
-        93131552,
-        106689944
+        66330295,
+        323476069,
+        891980433
       ],
       "request_tags": [
         "upgrade"
@@ -20,88 +18,59 @@
     },
     {
       "name": "Ad 2",
-      "offer_item_ids": [
-        56561579,
-        1080949,
-        20643315,
-        110336757
-      ],
-      "request_item_ids": [
-        8795516,
-        878895806,
-        84012460
-      ],
-      "request_tags": [
-        "upgrade"
-      ]
-    },
-    {
-      "name": "Ad 2",
-      "offer_item_ids": [
-        56561579,
-        1080949,
-        110336757,
-        17237675
-      ],
-      "request_item_ids": [],
-      "request_tags": [
-        "downgrade",
-        "demand"
-      ]
-    },
-    {
-      "name": "Ad 3",
       "offer_item_ids": [
         17237675,
-        1080949,
-        20643315,
-        110336757
+        56561579
       ],
       "request_item_ids": [
-        17521857429,
-        60115635,
-        6550129
-      ],
-      "request_tags": [
-        "upgrade"
-      ]
-    },
-    {
-      "name": "Ad 4",
-      "offer_item_ids": [
-        56561579,
-        1080949,
-        17237675
-      ],
-      "request_item_ids": [
-        4255053867,
-        878895806,
-        1073690
+        169444294,
+        182509980,
+        220248530
       ],
       "request_tags": [
         "adds"
       ]
     },
     {
-      "name": "Ad 5",
+      "name": "Ad 3",
       "offer_item_ids": [
-        56561579,
-        20643315,
-        110336757
+        56561579
       ],
       "request_item_ids": [
-        141742418,
-        8796225,
-        120307951
+        10159600649,
+        2225761296,
+        292970740
       ],
       "request_tags": [
-        "upgrade"
+        "adds"
+      ]
+    },
+    {
+      "name": "Ad 4",
+      "offer_item_ids": [
+        44114667
+      ],
+      "request_item_ids": [],
+      "request_tags": [
+        "downgrade"
+      ]
+    },
+    {
+      "name": "Ad 5",
+      "offer_item_ids": [
+        17237675
+      ],
+      "request_item_ids": [
+        169454280,
+        130213380,
+        10159600649
+      ],
+      "request_tags": [
+        "adds"
       ]
     }
   ],
-  "not_for_trade": [
-    2566015124
-  ],
+  "not_for_trade": [],
   "not_for_trade_names": [
     "nft"
   ],

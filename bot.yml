@@ -1,0 +1,40 @@
+name: trade-bot
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: trade-bot
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Restore seen trades
+        uses: actions/cache/restore@v4
+        with:
+          path: seen_trades.json
+          key: seen-${{ github.run_id }}
+          restore-keys: seen-
+      - name: Run
+        env:
+          ROBLOX_USER_ID: ${{ secrets.ROBLOX_USER_ID }}
+          ROBLOSECURITY: ${{ secrets.ROBLOSECURITY }}
+          ROLI_VERIFICATION: ${{ secrets.ROLI_VERIFICATION }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python once.py
+      - name: Save seen trades
+        uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: seen_trades.json
+          key: seen-${{ github.run_id }}

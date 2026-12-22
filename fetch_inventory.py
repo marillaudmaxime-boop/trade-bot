@@ -16,6 +16,16 @@ owned = {}  # userAssetId -> item
 fatal = False
 
 
+def get_url(url, params):
+    for attempt in range(6):
+        r = requests.get(url, params=params, timeout=30)
+        if r.status_code == 429:
+            time.sleep(5 * (attempt + 1))
+            continue
+        return r
+    return r
+
+
 def get(params):
     for attempt in range(6):
         r = requests.get(f"https://inventory.roblox.com/v1/users/{uid}/assets/collectibles", params=params, timeout=30)
@@ -51,6 +61,38 @@ for t in TYPES:
         time.sleep(0.5)
     if fatal:
         sys.exit(0)  # keep the old file, don't fail the job
+    time.sleep(0.5)
+
+
+# Newer item types (dynamic heads...) are not in the legacy collectibles list. Read the general inventory
+# for those types and keep only items that Rolimons knows as limiteds.
+try:
+    known = {i[0] for i in json.load(open("docs/items.json"))}
+except Exception:
+    known = set()
+for kind in ("DynamicHead", "Head", "Face"):
+    cursor, found = "", 0
+    while True:
+        r = get_url(f"https://inventory.roblox.com/v2/users/{uid}/inventory", {"assetTypes": kind, "limit": 100, "sortOrder": "Asc", "cursor": cursor})
+        if r.status_code != 200:
+            print("v2 inventory", kind, "status", r.status_code, r.text[:120])
+            break
+        data = r.json()
+        rows = data.get("data", [])
+        if rows and found == 0:
+            print("v2 inventory", kind, "sample keys:", sorted(rows[0].keys()))
+        for n, it in enumerate(rows):
+            aid = it.get("assetId") or it.get("id")
+            if aid in known:
+                key = it.get("userAssetId") or it.get("instanceId") or it.get("collectibleItemInstanceId") or f"{kind}-{aid}-{found}-{n}"
+                if key not in owned:
+                    owned[key] = {"assetId": aid, "name": it.get("assetName") or it.get("name", ""), "recentAveragePrice": 0}
+        found += len(rows)
+        cursor = data.get("nextPageCursor")
+        if not cursor:
+            break
+        time.sleep(0.5)
+    print("v2 inventory", kind, ":", found, "items scanned")
     time.sleep(0.5)
 
 counts, names, rap = {}, {}, {}

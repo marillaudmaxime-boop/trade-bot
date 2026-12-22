@@ -120,5 +120,5 @@ for it in owned.values():
     names[a] = it.get("name", "")
     rap[a] = it.get("recentAveragePrice") or 0
 out = [[a, names[a], counts[a], rap[a]] for a in counts]
-json.dump(out, open("docs/inventory.json", "w"), separators=(",", ":"))
+json.dump(out, open(os.environ.get("INV_OUT", "docs/inventory.json"), "w"), separators=(",", ":"))
 print(len(out), "different items,", sum(counts.values()), "total")

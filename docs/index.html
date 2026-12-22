@@ -142,19 +142,20 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let items={};            // id -> {n,a,v}
 let list=[];             // sorted for search
+const P=window.PANEL||{},PFX=P.prefix||'tab-',CFG_PATH=P.config||'config.json',ITEMS_URL=P.items||'items.json',INV_URL=P.inv||'inventory.json';
 let st={mode:'fixed',ads:[],nft:[],words:['nft'],extra:{}};
 let target=null;
 
 const blank=n=>({name:'Ad '+n,offer:[],request:[],tags:[],off:false});
 const fmt=v=>v>=1e6?(v/1e6).toFixed(2).replace(/\.?0+$/,'')+'M':v>=1e3?(v/1e3).toFixed(1).replace(/\.0$/,'')+'K':String(v||0);
 let inv=[];const invName={},invRap={};let manual={};
-try{manual=JSON.parse(localStorage.getItem('tab-manual'))||{}}catch(e){}
+try{manual=JSON.parse(localStorage.getItem(PFX+'manual'))||{}}catch(e){}
 const info=id=>{const x=items[id]||{n:invName[id]||'Item '+id,a:'',v:0};return x.v>0?x:Object.assign({},x,{v:manual[id]||invRap[id]||0})};
 
-function save(){try{localStorage.setItem('tab-state',JSON.stringify(st))}catch(e){}}
-function loadSaved(){try{const s=JSON.parse(localStorage.getItem('tab-state'));if(s&&s.ads)st=s}catch(e){}
+function save(){try{localStorage.setItem(PFX+'state',JSON.stringify(st))}catch(e){}}
+function loadSaved(){try{const s=JSON.parse(localStorage.getItem(PFX+'state'));if(s&&s.ads)st=s}catch(e){}
   if(!st.ads.length)for(let i=1;i<=5;i++)st.ads.push(blank(i));
-  try{const c=JSON.parse(localStorage.getItem('tab-items'));if(c)setItems(c)}catch(e){}}
+  try{const c=JSON.parse(localStorage.getItem(PFX+'items'));if(c)setItems(c)}catch(e){}}
 
 function setItems(arr){ // arr: [[id,name,acr,value],...]
   items={};arr.forEach(([id,n,a,v,f])=>{items[id]={n,a,v,f}});
@@ -168,7 +169,7 @@ $('loadItems').onclick=()=>{
     const arr=Object.entries(d.items).map(([id,x])=>[+id,x[0],x[1]||'',x[3]>0?x[3]:(x[2]>0?x[2]:0)]);
     if(!arr.length)throw 0;
     setItems(arr);
-    try{localStorage.setItem('tab-items',JSON.stringify(arr))}catch(e){}
+    try{localStorage.setItem(PFX+'items',JSON.stringify(arr))}catch(e){}
     $('loadMsg').textContent='';renderAll();
   }catch(e){$('loadMsg').textContent='That text is not the item data. Copy the whole page and try again.'}
 };
@@ -236,7 +237,7 @@ function renderInv(){
 $('invList').addEventListener('change',e=>{
   const id=e.target.dataset&&e.target.dataset.mv;if(!id)return;
   const v=pv(e.target.value);if(v)manual[id]=v;else delete manual[id];
-  try{localStorage.setItem('tab-manual',JSON.stringify(manual))}catch(err){}
+  try{localStorage.setItem(PFX+'manual',JSON.stringify(manual))}catch(err){}
   renderAll();
 });
 function renderAll(){$('mode').value=st.mode;renderInv();renderAds();renderNft();out();save()}
@@ -337,14 +338,14 @@ $('copy').onclick=async()=>{
 };
 function repoInfo(){const m=location.hostname.match(/^(.+)\.github\.io$/),p=location.pathname.split('/').filter(Boolean)[0];
   return m&&p?{o:m[1],r:p}:{o:'marillaudmaxime-boop',r:'trade-bot'}}
-try{$('ghtoken').value=localStorage.getItem('tab-gh')||''}catch(e){}
-$('ghtoken').onchange=()=>{try{localStorage.setItem('tab-gh',$('ghtoken').value.trim())}catch(e){}};
+try{$('ghtoken').value=localStorage.getItem(PFX+'gh')||''}catch(e){}
+$('ghtoken').onchange=()=>{try{localStorage.setItem(PFX+'gh',$('ghtoken').value.trim())}catch(e){}};
 function saveMsg(txt,ok){$('saveMsg').className=ok?'ok':'note';$('saveMsg').textContent=txt}
 $('saveBot').onclick=async()=>{
   const tok=$('ghtoken').value.trim();
   if(!tok){saveMsg('Add your GitHub token first. The setup is just below.',false);$('ghbox').open=true;return}
   try{if(!JSON.parse($('out').value).ads.length){saveMsg('No complete ad to save yet. Each ad needs an offered item and a requested item or a tag.',false);return}}catch(e){}
-  const {o,r}=repoInfo(),url=`https://api.github.com/repos/${o}/${r}/contents/config.json`;
+  const {o,r}=repoInfo(),url=`https://api.github.com/repos/${o}/${r}/contents/${CFG_PATH}`;
   const hd={Authorization:'Bearer '+tok,Accept:'application/vnd.github+json'};
   saveMsg('Saving...',true);
   try{
@@ -371,10 +372,10 @@ $('doImp').onclick=()=>{
 };
 
 async function autoLoad(){ // works when the panel is hosted next to items.json (GitHub Pages)
-  try{const r=await fetch('items.json',{cache:'no-cache'});if(!r.ok)return;
+  try{const r=await fetch(ITEMS_URL,{cache:'no-cache'});if(!r.ok)return;
     const arr=await r.json();if(!Array.isArray(arr)||!arr.length||!Array.isArray(arr[0]))return;
-    setItems(arr);try{localStorage.setItem('tab-items',JSON.stringify(arr))}catch(e){}renderAll()}catch(e){}
-  try{const r=await fetch('inventory.json',{cache:'no-cache'});if(!r.ok)return;
+    setItems(arr);try{localStorage.setItem(PFX+'items',JSON.stringify(arr))}catch(e){}renderAll()}catch(e){}
+  try{const r=await fetch(INV_URL,{cache:'no-cache'});if(!r.ok)return;
     const a=await r.json();if(!Array.isArray(a)||!Array.isArray(a[0]))return;
     inv=a.map(([id,n,c,r])=>({id,n,c,rap:r||0}));inv.forEach(x=>{invName[x.id]=x.n;invRap[x.id]=x.rap});renderAll()}catch(e){}}
 loadSaved();renderAll();autoLoad();

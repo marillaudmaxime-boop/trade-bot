@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trade ad builder</title>
+<meta name="claude:search" content="A phone-friendly panel for building Rolimons-style trade ads. Search Roblox limited items by name, pick what you offer and request, choose tags, mark items as not for trade, and copy a ready config.json for a trade ad bot. Looks like a compact dark-blue tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* layout: single column of cards, bottom-sheet item picker */
+:root{--bg:#f3f5fa;--card:#fff;--ink:#16203a;--mute:#5d6882;--line:#dde2ee;--accent:#2f6fed;--accent-ink:#fff;--good:#1a8f55;--bad:#c93a3a;--chip:#e8eefc;--font:'DM Sans',system-ui,sans-serif;--mono:'DM Mono',ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1424;--card:#172038;--ink:#e8ecf7;--mute:#97a3c2;--line:#27324f;--accent:#5b8cff;--accent-ink:#0b1226;--good:#46c883;--bad:#ff7a7a;--chip:#22305a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1424;--card:#172038;--ink:#e8ecf7;--mute:#97a3c2;--line:#27324f;--accent:#5b8cff;--accent-ink:#0b1226;--good:#46c883;--bad:#ff7a7a;--chip:#22305a;color-scheme:dark}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--font)}
+main{max-width:720px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+h1{font-size:22px;margin:4px 0 0}
+h2{font-size:16px;margin:0}
+p{margin:0}
+.mute{color:var(--mute);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row.between{justify-content:space-between}
+button,select,input,textarea{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:9px 12px;cursor:pointer;min-height:40px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+button.ghost{border-color:transparent;color:var(--mute)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=text],input[type=search],select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:40px}
+textarea{font-family:var(--mono);font-size:12px;min-height:110px;resize:vertical}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--chip);border-radius:999px;padding:4px 4px 4px 10px;font-size:13px;max-width:100%}
+.chip small{color:var(--mute);font-variant-numeric:tabular-nums}
+.chip button{min-height:28px;width:28px;padding:0;border-radius:50%;border:0;background:transparent;color:var(--mute);font-size:16px;line-height:1}
+.chip.warn{outline:1px solid var(--bad)}
+.tag{padding:6px 11px;min-height:34px;border-radius:999px;font-size:13px}
+.tag[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.side{display:flex;flex-direction:column;gap:6px}
+.side-h{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:13px}
+.total{font-weight:400;color:var(--mute);font-variant-numeric:tabular-nums}
+.ad-head{display:flex;gap:8px;align-items:center}
+.ad-head input{font-weight:700}
+.disabled{opacity:.5}
+.note{font-size:13px;color:var(--bad)}
+.ok{font-size:13px;color:var(--good)}
+.sheet{position:fixed;inset:0;background:rgba(5,10,25,.55);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.sheet.open{display:flex}
+.panel{background:var(--card);width:100%;max-width:720px;max-height:82%;border-radius:16px 16px 0 0;padding:14px;display:flex;flex-direction:column;gap:10px}
+.results{overflow-y:auto;display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.sum{display:flex;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.sum div{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.sum span{font-size:12px;color:var(--mute)}
+.sum b{font-size:17px;font-variant-numeric:tabular-nums}
+.sum b.good{color:var(--good)}.sum b.bad{color:var(--bad)}
+.invrow{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.mv{width:110px;min-height:34px;padding:4px 8px;text-align:right}
+.invrow span{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.res{display:flex;justify-content:space-between;gap:10px;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 4px}
+.res b{font-weight:500}
+.res span{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Trade ad builder</h1>
+    <p class="mute">Build your ads here, then copy the result into config.json. Nothing leaves this page.</p>
+  </header>
+
+  <section class="card" id="itemsCard">
+    <div class="row between"><h2>1. Item list</h2><span id="itemStatus" class="mute"></span></div>
+    <div id="loadBox">
+      <p class="mute">One time only: open the link, copy all the text, paste it below. After that, item names work by search.</p>
+      <p><a id="rolilink" href="https://api.rolimons.com/items/v1/itemdetails" target="_blank" rel="noopener">api.rolimons.com/items/v1/itemdetails</a></p>
+      <textarea id="itemPaste" placeholder="Paste the item data here" aria-label="Rolimons item data"></textarea>
+      <div class="row"><button class="primary" id="loadItems">Load items</button><span id="loadMsg" class="note"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="invCard">
+    <div class="row between"><h2>Your inventory</h2><span id="invStatus" class="mute"></span></div>
+    <div id="invList"><p class="mute">Not loaded yet. It updates every 6 hours.</p></div>
+  </section>
+
+  <section class="card">
+    <h2>2. Mode</h2>
+    <select id="mode" aria-label="Mode">
+      <option value="fixed">Only my ads below, in order</option>
+      <option value="mixed">My ads and random ones</option>
+      <option value="random">Random ads from my inventory</option>
+    </select>
+  </section>
+
+  <div id="ads" style="display:contents"></div>
+  <div class="row"><button id="addAd">+ Add an ad</button></div>
+
+  <section class="card">
+    <h2>3. Not for trade</h2>
+    <p class="mute">These items are never offered, even by random ads.</p>
+    <div class="chips" id="nftChips"></div>
+    <div class="row"><button id="addNft">+ Add item</button></div>
+    <label class="mute" for="words">Also skip items whose name contains (comma separated)</label>
+    <input type="text" id="words" placeholder="nft">
+  </section>
+
+  <section class="card">
+    <h2>4. Your config.json</h2>
+    <p id="warn" class="note"></p>
+    <textarea id="out" readonly aria-label="config.json" style="min-height:200px"></textarea>
+    <div class="row"><button class="primary" id="saveBot">Save to bot</button><button id="copy">Copy</button><span id="copyMsg" class="ok"></span></div>
+    <p id="saveMsg" class="ok"></p>
+    <details id="ghbox">
+      <summary class="mute">One-time setup for Save to bot</summary>
+      <p class="mute" style="margin:8px 0">Create a token on GitHub: Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token. Under Repository access choose Only select repositories → trade-bot. Under Permissions → Repository permissions set Contents to Read and write. Copy the token and paste it here. It stays in this browser only.</p>
+      <input type="password" id="ghtoken" placeholder="GitHub token" autocomplete="off" aria-label="GitHub token">
+    </details>
+    <details>
+      <summary class="mute">Edit an existing config.json</summary>
+      <textarea id="imp" placeholder="Paste your current config.json here"></textarea>
+      <div class="row"><button id="doImp">Load it</button><span id="impMsg" class="note"></span></div>
+    </details>
+  </section>
+</main>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Add an item">
+  <div class="panel">
+    <div class="row between"><h2 id="sheetTitle">Add an item</h2><button class="ghost" id="closeSheet">Close</button></div>
+    <input type="search" id="q" placeholder="Search by name, or type an item ID" autocomplete="off">
+    <div class="row" id="rangeRow" style="display:none;flex-wrap:nowrap">
+      <input type="text" id="vmin" inputmode="text" placeholder="Min value, ex 50k" autocomplete="off" aria-label="Minimum value">
+      <input type="text" id="vmax" inputmode="text" placeholder="Max value, ex 200k" autocomplete="off" aria-label="Maximum value">
+    </div>
+    <div class="results" id="results"></div>
+  </div>
+</div>
+
+<script>window.PANEL={prefix:'ami-',config:'config_ami.json',items:'../items.json',inv:'inventory.json'};</script>
+<script>
+const TAGS=['any','upgrade','downgrade','demand','rares','adds','projecteds','robux'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let items={};            // id -> {n,a,v}
+let list=[];             // sorted for search
+const P=window.PANEL||{},PFX=P.prefix||'tab-',CFG_PATH=P.config||'config.json',ITEMS_URL=P.items||'items.json',INV_URL=P.inv||'inventory.json';
+let st={mode:'fixed',ads:[],nft:[],words:['nft'],extra:{}};
+let target=null;
+
+const blank=n=>({name:'Ad '+n,offer:[],request:[],tags:[],off:false});
+const fmt=v=>v>=1e6?(v/1e6).toFixed(2).replace(/\.?0+$/,'')+'M':v>=1e3?(v/1e3).toFixed(1).replace(/\.0$/,'')+'K':String(v||0);
+let inv=[];const invName={},invRap={};let manual={};
+try{manual=JSON.parse(localStorage.getItem(PFX+'manual'))||{}}catch(e){}
+const info=id=>{const x=items[id]||{n:invName[id]||'Item '+id,a:'',v:0};return x.v>0?x:Object.assign({},x,{v:manual[id]||invRap[id]||0})};
+
+function save(){try{localStorage.setItem(PFX+'state',JSON.stringify(st))}catch(e){}}
+function loadSaved(){try{const s=JSON.parse(localStorage.getItem(PFX+'state'));if(s&&s.ads)st=s}catch(e){}
+  if(!st.ads.length)for(let i=1;i<=5;i++)st.ads.push(blank(i));
+  try{const c=JSON.parse(localStorage.getItem(PFX+'items'));if(c)setItems(c)}catch(e){}}
+
+function setItems(arr){ // arr: [[id,name,acr,value],...]
+  items={};arr.forEach(([id,n,a,v,f])=>{items[id]={n,a,v,f}});
+  list=arr.map(([id])=>+id).sort((x,y)=>items[y].v-items[x].v);
+  const k=arr.length;$('itemStatus').textContent=k+' items loaded';
+  $('loadBox').style.display='none';
+}
+$('loadItems').onclick=()=>{
+  try{
+    const d=JSON.parse($('itemPaste').value.trim());
+    const arr=Object.entries(d.items).map(([id,x])=>[+id,x[0],x[1]||'',x[3]>0?x[3]:(x[2]>0?x[2]:0)]);
+    if(!arr.length)throw 0;
+    setItems(arr);
+    try{localStorage.setItem(PFX+'items',JSON.stringify(arr))}catch(e){}
+    $('loadMsg').textContent='';renderAll();
+  }catch(e){$('loadMsg').textContent='That text is not the item data. Copy the whole page and try again.'}
+};
+$('itemStatus').onclick=()=>{$('loadBox').style.display=$('loadBox').style.display==='none'?'':'none'};
+
+function chip(id,side,ai,i,warn){const x=info(id);
+  return `<span class="chip${warn?' warn':''}">${esc(x.n)} <small>${x.v?fmt(x.v):"no value"}</small><button aria-label="Remove ${esc(x.n)}" data-act="rm" data-side="${side}" data-ad="${ai}" data-i="${i}">×</button></span>`}
+const sum=a=>a.reduce((t,id)=>t+info(id).v,0);
+
+function summary(ad){
+  const give=sum(ad.offer),get=sum(ad.request);
+  if(!give&&!get)return '';
+  const d=get-give,cls=!get?'':(d>0?'bad':'good');
+  const diff=!get?'':`<div><span>${d>0?'You ask for more':d<0?'You get less':'Even'}</span><b class="${cls}">${d>0?'+':d<0?'−':''}${fmt(Math.abs(d))}</b></div>`;
+  return `<div class="sum"><div><span>You give</span><b>${fmt(give)}</b></div><div><span>You get</span><b>${get?fmt(get):'tags only'}</b></div>${diff}</div>`;
+}
+function renderAds(){
+  $('ads').innerHTML=st.ads.map((ad,ai)=>{
+    const sides=['offer','request'].map(side=>{
+      const arr=ad[side];
+      return `<div class="side"><div class="side-h"><span>${side==='offer'?'Offering':'Requesting'} <span class="total">${arr.length}/4 · ${fmt(sum(arr))}</span></span>
+        ${arr.length<4?`<button data-act="add" data-side="${side}" data-ad="${ai}">+ Add</button>`:''}</div>
+        <div class="chips">${arr.map((id,i)=>chip(id,side,ai,i,side==='offer'&&st.nft.includes(id))).join('')||'<span class="mute">None</span>'}</div></div>`}).join('');
+    const tags=TAGS.map(t=>`<button class="tag" aria-pressed="${ad.tags.includes(t)}" data-act="tag" data-ad="${ai}" data-tag="${t}">${t}</button>`).join('');
+    return `<section class="card${ad.off?' disabled':''}">
+      <div class="ad-head"><input type="text" aria-label="Ad name" value="${esc(ad.name)}" data-act="name" data-ad="${ai}"></div>
+      ${sides}
+      ${summary(ad)}
+      <div class="side"><div class="side-h">Tags</div><div class="chips">${tags}</div></div>
+      <div class="row"><button class="ghost" data-act="off" data-ad="${ai}">${ad.off?'Turn on':'Turn off'}</button>
+      <button class="ghost" data-act="dup" data-ad="${ai}">Duplicate</button>
+      <button class="ghost" data-act="del" data-ad="${ai}">Delete</button></div></section>`}).join('');
+}
+function renderNft(){
+  $('nftChips').innerHTML=st.nft.map((id,i)=>chip(id,'nft',0,i,false)).join('')||'<span class="mute">None</span>';
+  $('words').value=st.words.join(', ');
+}
+function out(){
+  const ready=st.ads.filter(a=>a.offer.length&&(a.request.length||a.tags.length));
+  const skipped=st.ads.filter(a=>!a.off).length-ready.filter(a=>!a.off).length;
+  const bad=st.ads.filter(a=>!a.off&&a.offer.some(id=>st.nft.includes(id))).length;
+  const w=[];
+  if(skipped>0)w.push(skipped+' ad(s) skipped: each needs at least one offered item and one requested item or tag.');
+  if(bad)w.push(bad+' ad(s) offer a not-for-trade item. The bot skips them.');
+  $('warn').textContent=w.join(' ');
+  const cfg=Object.assign({
+    for_trade:[],wanted_item_ids:[],request_tags_pool:[['any'],['upgrade'],['upgrade','demand'],['rares'],['adds']],offer_count:[1,2],request_count:[0,2]
+  },st.extra,{
+    mode:st.mode,
+    ads:ready.filter(a=>!a.off).map(a=>({name:a.name,offer_item_ids:a.offer,request_item_ids:a.request,request_tags:a.tags})),
+    not_for_trade:st.nft,not_for_trade_names:st.words});
+  const order=['mode','ads','not_for_trade','not_for_trade_names','for_trade','wanted_item_ids','request_tags_pool','offer_count','request_count'];
+  const o={};order.forEach(k=>o[k]=cfg[k]);
+  $('out').value=JSON.stringify(o,null,2);
+}
+function renderInv(){
+  if(!inv.length)return;
+  const rows=inv.map(x=>({id:x.id,n:x.n,c:x.c,v:info(x.id).v,live:!!(items[x.id]&&items[x.id].v>0)})).sort((a,b)=>b.v*b.c-a.v*a.c);
+  const total=rows.reduce((t,r)=>t+r.v*r.c,0),copies=rows.reduce((t,r)=>t+r.c,0);
+  $('invStatus').textContent=copies+' items · '+fmt(total);
+  $('invList').innerHTML=rows.map(r=>`<div class="invrow"><b style="font-weight:500">${esc(r.n)}${r.c>1?' ×'+r.c:''}</b>`+
+    (r.live?`<span>${items[r.id].f===0?'RAP ':''}${fmt(r.v*r.c)}</span>`:`<input class="mv" type="text" inputmode="text" data-mv="${r.id}" aria-label="Your value for ${esc(r.n)}" placeholder="${invRap[r.id]?'RAP '+fmt(invRap[r.id]):'set value'}" value="${manual[r.id]?fmt(manual[r.id]):''}">`)+`</div>`).join('')+
+    (rows.some(r=>!r.live)?'<p class="mute" style="padding-top:8px">Items missing from the Rolimons list use the value you type, or the Roblox RAP if you type nothing. A Rolimons value always wins.</p>':'');
+}
+$('invList').addEventListener('change',e=>{
+  const id=e.target.dataset&&e.target.dataset.mv;if(!id)return;
+  const v=pv(e.target.value);if(v)manual[id]=v;else delete manual[id];
+  try{localStorage.setItem(PFX+'manual',JSON.stringify(manual))}catch(err){}
+  renderAll();
+});
+function renderAll(){$('mode').value=st.mode;renderInv();renderAds();renderNft();out();save()}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-act]');if(!b)return;
+  const act=b.dataset.act,ai=+b.dataset.ad,side=b.dataset.side,i=+b.dataset.i;
+  const ad=st.ads[ai];
+  if(act==='add'){openSheet({side,ai})}
+  else if(act==='rm'){(side==='nft'?st.nft:ad[side]).splice(i,1);renderAll()}
+  else if(act==='tag'){const t=b.dataset.tag,k=ad.tags.indexOf(t);k<0?ad.tags.push(t):ad.tags.splice(k,1);renderAll()}
+  else if(act==='off'){ad.off=!ad.off;renderAll()}
+  else if(act==='dup'){st.ads.splice(ai+1,0,JSON.parse(JSON.stringify(ad)));renderAll()}
+  else if(act==='del'){st.ads.splice(ai,1);renderAll()}
+});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset&&t.dataset.act==='name'){st.ads[+t.dataset.ad].name=t.value;out();save()}
+});
+$('words').oninput=e=>{st.words=e.target.value.split(',').map(s=>s.trim()).filter(Boolean);out();save()};
+$('mode').onchange=e=>{st.mode=e.target.value;out();save()};
+$('addAd').onclick=()=>{st.ads.push(blank(st.ads.length+1));renderAll()};
+$('addNft').onclick=()=>openSheet({side:'nft'});
+
+function openSheet(t){target=t;$('rangeRow').style.display=t.side==='request'?'flex':'none';$('sheetTitle').textContent=t.side==='nft'?'Add a not-for-trade item':(t.side==='offer'?'Offer an item':'Request an item');
+  $('sheet').classList.add('open');$('q').value='';showResults();$('q').focus()}
+function closeSheet(){$('sheet').classList.remove('open')}
+$('closeSheet').onclick=closeSheet;
+$('sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+$('q').oninput=showResults;$('vmin').oninput=showResults;$('vmax').oninput=showResults;
+function pv(s){s=(s||'').toLowerCase().replace(/[\s,]/g,'');if(!s)return null;const m=s.match(/^(\d*\.?\d+)([km]?)$/);
+  return m?parseFloat(m[1])*(m[2]==='k'?1e3:m[2]==='m'?1e6:1):null}
+const norm=s=>s.toLowerCase().replace(/[^a-z0-9 ]/g,'');
+function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function score(x,q){ // lower is closer; null = no match
+  const n=norm(x.n),a=norm(x.a||''),words=n.split(' ');
+  if(a&&a===q)return 0;
+  if(n===q)return 0;
+  if(n.startsWith(q))return 1;
+  if(words.some(w=>w.startsWith(q)))return 2;
+  if(n.includes(q))return 3;
+  const qs=q.replace(/ /g,'');let k=0;for(const ch of n.replace(/ /g,''))if(ch===qs[k])k++;
+  if(k===qs.length&&qs.length>=3)return 4;                       // letters appear in order
+  const qt=q.split(' ').filter(Boolean);
+  if(qt.length>1){let tot=0;for(const t of qt){const b=Math.min(...words.map(w=>w.startsWith(t)?0:lev(t,w)));if(b>Math.max(1,Math.floor(t.length/3)))return null;tot+=b}return 5+tot}
+  let d=Math.min(lev(q,n.slice(0,q.length+1)),...words.map(w=>lev(q,w)));  // typos
+  return d<=Math.max(1,Math.floor(q.length/3))?5+d:null;
+}
+function showResults(){
+  const q=norm($('q').value.trim());const raw=$('q').value.trim();let h='';
+  if(/^\d{4,}$/.test(raw)&&!items[raw])h=`<button class="res" data-pick="${raw}"><b>Add item ID ${raw}</b><span>ID</span></button>`;
+  const lo=pv($('vmin').value),hi=pv($('vmax').value);
+  if(target&&target.side==='request'&&list.length&&(lo!==null||hi!==null)){
+    let ids=list.filter(id=>{const v=items[id].v;return v>0&&(lo===null||v>=lo)&&(hi===null||v<=hi)});
+    if(q)ids=ids.map(id=>[score(items[id],q),id]).filter(r=>r[0]!==null).sort((x,y)=>x[0]-y[0]||items[y[1]].v-items[x[1]].v).map(r=>r[1]);
+    const label=`${ids.length} item${ids.length===1?'':'s'} from ${lo===null?'0':fmt(lo)} to ${hi===null?'any value':fmt(hi)}`;
+    h+=`<p class="mute" style="padding:8px 4px">${label}</p>`+ids.slice(0,300).map(id=>`<button class="res" data-pick="${id}"><b>${esc(items[id].n)}</b><span>${fmt(items[id].v)}</span></button>`).join('');
+    if(ids.length>300)h+=`<p class="mute" style="padding:8px 4px">Showing the first 300. Narrow the range to see the rest.</p>`;
+    $('results').innerHTML=h;return;
+  }
+  if(!list.length){
+    h+=`<p class="mute" style="padding:12px 4px">No item list yet, so names can't be searched.</p><button class="primary" id="goLoad">Load the item list</button>`;
+  }else if(!q&&target&&target.side==='offer'&&inv.length){
+    h+=`<p class="mute" style="padding:8px 4px">Your items, highest value first. Tap one to add it. Items you own twice can be added twice.</p>`+
+      inv.filter(x=>!st.nft.includes(x.id)).map(x=>({x,left:x.c-st.ads[target.ai].offer.filter(i=>i===x.id).length}))
+        .filter(r=>r.left>0).sort((a,b)=>info(b.x.id).v-info(a.x.id).v)
+        .map(r=>`<button class="res" data-pick="${r.x.id}"><b>${esc(r.x.n)}${r.left>1?' ×'+r.left:''}</b><span>${info(r.x.id).v?fmt(info(r.x.id).v):"no value"}</span></button>`).join('');
+  }else if(!q){
+    h+=`<p class="mute" style="padding:12px 4px">Type a name. The 3 closest items show here.</p>`;
+  }else{
+    const top=list.map(id=>[score(items[id],q),id]).filter(r=>r[0]!==null)
+      .sort((x,y)=>x[0]-y[0]||items[y[1]].v-items[x[1]].v).slice(0,3).map(r=>r[1]);
+    h+=top.map(id=>`<button class="res" data-pick="${id}"><b>${esc(items[id].n)}</b><span>${items[id].v?fmt(items[id].v):"no value"}</span></button>`).join('');
+    if(!top.length&&!h)h=`<p class="mute" style="padding:12px 4px">No close match.</p>`;
+  }
+  $('results').innerHTML=h;
+}
+$('results').addEventListener('click',e=>{
+  if(e.target.id==='goLoad'){closeSheet();$('loadBox').style.display='';$('itemsCard').scrollIntoView({behavior:'smooth'})}
+});
+$('results').onclick=e=>{
+  const b=e.target.closest('[data-pick]');if(!b||!target)return;const id=+b.dataset.pick;
+  if(target.side==='nft'){if(!st.nft.includes(id))st.nft.push(id)}
+  else{const arr=st.ads[target.ai][target.side];
+    const owned=(inv.find(x=>x.id===id)||{c:1}).c,used=arr.filter(x=>x===id).length;
+    if(arr.length<4&&(target.side==='request'?used<4:used<owned))arr.push(id)}
+  closeSheet();renderAll();
+};
+
+$('copy').onclick=async()=>{
+  let ok=false;
+  try{await navigator.clipboard.writeText($('out').value);ok=true}catch(e){}
+  if(!ok){try{$('out').select();ok=document.execCommand('copy')}catch(e){}}
+  $('copyMsg').textContent=ok?'Copied':'Select the text and copy it by hand';
+  setTimeout(()=>$('copyMsg').textContent='',2500);
+};
+function repoInfo(){const m=location.hostname.match(/^(.+)\.github\.io$/),p=location.pathname.split('/').filter(Boolean)[0];
+  return m&&p?{o:m[1],r:p}:{o:'marillaudmaxime-boop',r:'trade-bot'}}
+try{$('ghtoken').value=localStorage.getItem(PFX+'gh')||''}catch(e){}
+$('ghtoken').onchange=()=>{try{localStorage.setItem(PFX+'gh',$('ghtoken').value.trim())}catch(e){}};
+function saveMsg(txt,ok){$('saveMsg').className=ok?'ok':'note';$('saveMsg').textContent=txt}
+$('saveBot').onclick=async()=>{
+  const tok=$('ghtoken').value.trim();
+  if(!tok){saveMsg('Add your GitHub token first. The setup is just below.',false);$('ghbox').open=true;return}
+  try{if(!JSON.parse($('out').value).ads.length){saveMsg('No complete ad to save yet. Each ad needs an offered item and a requested item or a tag.',false);return}}catch(e){}
+  const {o,r}=repoInfo(),url=`https://api.github.com/repos/${o}/${r}/contents/${CFG_PATH}`;
+  const hd={Authorization:'Bearer '+tok,Accept:'application/vnd.github+json'};
+  saveMsg('Saving...',true);
+  try{
+    const g=await fetch(url+'?ref=main',{headers:hd});
+    if(!g.ok)throw new Error(g.status===401?'GitHub refused the token.':g.status===404?'Repo or file not found. Check the token covers trade-bot.':'GitHub error '+g.status);
+    const sha=(await g.json()).sha;
+    const body={message:'Update ads from the panel',content:btoa(unescape(encodeURIComponent($('out').value+'\n'))),sha,branch:'main'};
+    const p=await fetch(url,{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},hd),body:JSON.stringify(body)});
+    if(!p.ok)throw new Error(p.status===403||p.status===404?'The token cannot write. It needs Contents: Read and write on trade-bot.':'GitHub error '+p.status);
+    saveMsg('Saved. The bot uses these ads on its next run.',true);
+  }catch(e){saveMsg(e.message||'Could not save.',false)}
+};
+$('doImp').onclick=()=>{
+  try{
+    const c=JSON.parse($('imp').value.trim());
+    const known=['mode','ads','not_for_trade','not_for_trade_names'];
+    const extra={};Object.keys(c).forEach(k=>{if(!known.includes(k))extra[k]=c[k]});
+    st={mode:c.mode||'fixed',
+      ads:(c.ads||[]).map((a,i)=>({name:a.name||'Ad '+(i+1),offer:a.offer_item_ids||[],request:a.request_item_ids||[],tags:a.request_tags||[],off:false})),
+      nft:c.not_for_trade||[],words:c.not_for_trade_names||[],extra};
+    if(!st.ads.length)st.ads.push(blank(1));
+    $('impMsg').textContent='';renderAll();
+  }catch(e){$('impMsg').textContent='That is not valid JSON.'}
+};
+
+async function autoLoad(){ // works when the panel is hosted next to items.json (GitHub Pages)
+  try{const r=await fetch(ITEMS_URL,{cache:'no-cache'});if(!r.ok)return;
+    const arr=await r.json();if(!Array.isArray(arr)||!arr.length||!Array.isArray(arr[0]))return;
+    setItems(arr);try{localStorage.setItem(PFX+'items',JSON.stringify(arr))}catch(e){}renderAll()}catch(e){}
+  try{const r=await fetch(INV_URL,{cache:'no-cache'});if(!r.ok)return;
+    const a=await r.json();if(!Array.isArray(a)||!Array.isArray(a[0]))return;
+    inv=a.map(([id,n,c,r])=>({id,n,c,rap:r||0}));inv.forEach(x=>{invName[x.id]=x.n;invRap[x.id]=x.rap});renderAll()}catch(e){}}
+loadSaved();renderAll();autoLoad();
+</script>
+</body>
+</html>

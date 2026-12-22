@@ -36,6 +36,14 @@ jobs:
         run: |
           pip install requests
           python fetch_inventory.py
+      - name: Download second account inventory
+        continue-on-error: true
+        env:
+          ROBLOX_USER_ID: ${{ secrets.ROBLOX_USER_ID_2 }}
+          INV_OUT: docs/ami/inventory.json
+        run: |
+          if [ -z "$ROBLOX_USER_ID" ]; then echo "no second account yet"; exit 0; fi
+          python fetch_inventory.py
       - name: Commit if changed
         run: |
           git config user.name "items-bot"

@@ -41,7 +41,7 @@ def load_env():
 
 load_env()
 USER_ID = int(os.environ["ROBLOX_USER_ID"])
-ROBLOSECURITY = "".join(os.environ["ROBLOSECURITY"].split())  # strip stray spaces/newlines from pasted secret
+ROBLOSECURITY = "".join(os.environ.get("ROBLOSECURITY", "").split())  # strip stray spaces/newlines from pasted secret
 ROLI_VERIFICATION = "".join(os.environ["ROLI_VERIFICATION"].split())  # value of the _RoliVerification cookie
 DISCORD_WEBHOOK = os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
 NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "")  # optional phone push via https://ntfy.sh

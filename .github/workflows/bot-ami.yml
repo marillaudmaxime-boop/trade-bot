@@ -1,0 +1,32 @@
+name: trade-bot-ami
+on:
+  schedule:
+    - cron: "*/20 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: trade-bot-ami
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 58
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Run
+        env:
+          ROBLOX_USER_ID: ${{ secrets.ROBLOX_USER_ID_2 }}
+          ROLI_VERIFICATION: ${{ secrets.ROLI_VERIFICATION_2 }}
+          CONFIG_FILE: config_ami.json
+          ADS_PER_RUN: "3"
+        run: |
+          if [ -z "$ROBLOX_USER_ID" ] || [ -z "$ROLI_VERIFICATION" ]; then
+            echo "Second account secrets are not set yet, skipping."
+            exit 0
+          fi
+          python once.py

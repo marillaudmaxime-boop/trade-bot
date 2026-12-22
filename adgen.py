@@ -7,7 +7,7 @@ from pathlib import Path
 
 import requests
 
-CONFIG_FILE = Path(__file__).resolve().parent / "config.json"
+CONFIG_FILE = Path(__file__).resolve().parent / os.environ.get("CONFIG_FILE", "config.json")
 _cache = {"t": 0.0, "items": []}
 
 

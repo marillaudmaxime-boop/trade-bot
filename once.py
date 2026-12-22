@@ -21,6 +21,8 @@ def main():
             time.sleep(15 * 60 + 15)  # Rolimons allows one ad per 15 minutes
 
     seen = set(json.loads(bot.SEEN_FILE.read_text())) if bot.SEEN_FILE.exists() else None
+    if not bot.ROBLOSECURITY:  # accounts without a Roblox cookie only post ads
+        return
     r = bot.rbx_get("https://trades.roblox.com/v1/trades/Inbound", limit=25, sortOrder="Desc")
     c = bot.ROBLOSECURITY
     bot.log.info("Cookie shape: length=%d, starts_with_warning=%s, ends_ok=%s", len(c), c.startswith("_|WARNING"), c.endswith("|_") is False)

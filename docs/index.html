@@ -49,6 +49,11 @@ textarea{font-family:var(--mono);font-size:12px;min-height:110px;resize:vertical
 .sheet.open{display:flex}
 .panel{background:var(--card);width:100%;max-width:720px;max-height:82%;border-radius:16px 16px 0 0;padding:14px;display:flex;flex-direction:column;gap:10px}
 .results{overflow-y:auto;display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.sum{display:flex;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.sum div{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.sum span{font-size:12px;color:var(--mute)}
+.sum b{font-size:17px;font-variant-numeric:tabular-nums}
+.sum b.good{color:var(--good)}.sum b.bad{color:var(--bad)}
 .invrow{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
 .invrow span{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
 .res{display:flex;justify-content:space-between;gap:10px;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 4px}
@@ -161,6 +166,13 @@ function chip(id,side,ai,i,warn){const x=info(id);
   return `<span class="chip${warn?' warn':''}">${esc(x.n)} <small>${x.v?fmt(x.v):id}</small><button aria-label="Remove ${esc(x.n)}" data-act="rm" data-side="${side}" data-ad="${ai}" data-i="${i}">×</button></span>`}
 const sum=a=>a.reduce((t,id)=>t+info(id).v,0);
 
+function summary(ad){
+  const give=sum(ad.offer),get=sum(ad.request);
+  if(!give&&!get)return '';
+  const d=get-give,cls=!get?'':(d>0?'bad':'good');
+  const diff=!get?'':`<div><span>${d>0?'You ask for more':d<0?'You get less':'Even'}</span><b class="${cls}">${d>0?'+':d<0?'−':''}${fmt(Math.abs(d))}</b></div>`;
+  return `<div class="sum"><div><span>You give</span><b>${fmt(give)}</b></div><div><span>You get</span><b>${get?fmt(get):'tags only'}</b></div>${diff}</div>`;
+}
 function renderAds(){
   $('ads').innerHTML=st.ads.map((ad,ai)=>{
     const sides=['offer','request'].map(side=>{
@@ -172,6 +184,7 @@ function renderAds(){
     return `<section class="card${ad.off?' disabled':''}">
       <div class="ad-head"><input type="text" aria-label="Ad name" value="${esc(ad.name)}" data-act="name" data-ad="${ai}"></div>
       ${sides}
+      ${summary(ad)}
       <div class="side"><div class="side-h">Tags</div><div class="chips">${tags}</div></div>
       <div class="row"><button class="ghost" data-act="off" data-ad="${ai}">${ad.off?'Turn on':'Turn off'}</button>
       <button class="ghost" data-act="dup" data-ad="${ai}">Duplicate</button>

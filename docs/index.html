@@ -141,9 +141,9 @@ let target=null;
 
 const blank=n=>({name:'Ad '+n,offer:[],request:[],tags:[],off:false});
 const fmt=v=>v>=1e6?(v/1e6).toFixed(2).replace(/\.?0+$/,'')+'M':v>=1e3?(v/1e3).toFixed(1).replace(/\.0$/,'')+'K':String(v||0);
-let inv=[];const invName={};let manual={};
+let inv=[];const invName={},invRap={};let manual={};
 try{manual=JSON.parse(localStorage.getItem('tab-manual'))||{}}catch(e){}
-const info=id=>{const x=items[id]||{n:invName[id]||'Item '+id,a:'',v:0};return x.v>0?x:Object.assign({},x,{v:manual[id]||0})};
+const info=id=>{const x=items[id]||{n:invName[id]||'Item '+id,a:'',v:0};return x.v>0?x:Object.assign({},x,{v:manual[id]||invRap[id]||0})};
 
 function save(){try{localStorage.setItem('tab-state',JSON.stringify(st))}catch(e){}}
 function loadSaved(){try{const s=JSON.parse(localStorage.getItem('tab-state'));if(s&&s.ads)st=s}catch(e){}
@@ -224,8 +224,8 @@ function renderInv(){
   const total=rows.reduce((t,r)=>t+r.v*r.c,0),copies=rows.reduce((t,r)=>t+r.c,0);
   $('invStatus').textContent=copies+' items · '+fmt(total);
   $('invList').innerHTML=rows.map(r=>`<div class="invrow"><b style="font-weight:500">${esc(r.n)}${r.c>1?' ×'+r.c:''}</b>`+
-    (r.live?`<span>${fmt(r.v*r.c)}</span>`:`<input class="mv" type="text" inputmode="text" data-mv="${r.id}" aria-label="Your value for ${esc(r.n)}" placeholder="set value" value="${manual[r.id]?fmt(manual[r.id]):''}">`)+`</div>`).join('')+
-    (rows.some(r=>!r.live)?'<p class="mute" style="padding-top:8px">Items without a Rolimons value use the value you type. It is saved on this device and ignored as soon as Rolimons has a value.</p>':'');
+    (r.live?`<span>${fmt(r.v*r.c)}</span>`:`<input class="mv" type="text" inputmode="text" data-mv="${r.id}" aria-label="Your value for ${esc(r.n)}" placeholder="${invRap[r.id]?'RAP '+fmt(invRap[r.id]):'set value'}" value="${manual[r.id]?fmt(manual[r.id]):''}">`)+`</div>`).join('')+
+    (rows.some(r=>!r.live)?'<p class="mute" style="padding-top:8px">Items missing from the Rolimons list use the value you type, or the Roblox RAP if you type nothing. A Rolimons value always wins.</p>':'');
 }
 $('invList').addEventListener('change',e=>{
   const id=e.target.dataset&&e.target.dataset.mv;if(!id)return;
@@ -348,7 +348,7 @@ async function autoLoad(){ // works when the panel is hosted next to items.json 
     setItems(arr);try{localStorage.setItem('tab-items',JSON.stringify(arr))}catch(e){}renderAll()}catch(e){}
   try{const r=await fetch('inventory.json',{cache:'no-cache'});if(!r.ok)return;
     const a=await r.json();if(!Array.isArray(a)||!Array.isArray(a[0]))return;
-    inv=a.map(([id,n,c])=>({id,n,c}));inv.forEach(x=>invName[x.id]=x.n);renderAll()}catch(e){}}
+    inv=a.map(([id,n,c,r])=>({id,n,c,rap:r||0}));inv.forEach(x=>{invName[x.id]=x.n;invRap[x.id]=x.rap});renderAll()}catch(e){}}
 loadSaved();renderAll();autoLoad();
 </script>
 </body>

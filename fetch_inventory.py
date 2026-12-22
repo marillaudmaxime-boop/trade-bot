@@ -7,7 +7,7 @@ import time
 import requests
 
 uid = os.environ["ROBLOX_USER_ID"].strip()
-counts, names, cursor = {}, {}, ""
+counts, names, rap, cursor = {}, {}, {}, ""
 while True:
     for attempt in range(5):
         r = requests.get(
@@ -29,9 +29,10 @@ while True:
         a = it["assetId"]
         counts[a] = counts.get(a, 0) + 1
         names[a] = it.get("name", "")
+        rap[a] = it.get("recentAveragePrice") or 0
     cursor = data.get("nextPageCursor")
     if not cursor:
         break
-out = [[a, names[a], counts[a]] for a in counts]
+out = [[a, names[a], counts[a], rap.get(a, 0)] for a in counts]
 json.dump(out, open("docs/inventory.json", "w"), separators=(",", ":"))
 print(len(out), "different items,", sum(counts.values()), "total")

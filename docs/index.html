@@ -167,7 +167,7 @@ $('loadItems').onclick=()=>{
 $('itemStatus').onclick=()=>{$('loadBox').style.display=$('loadBox').style.display==='none'?'':'none'};
 
 function chip(id,side,ai,i,warn){const x=info(id);
-  return `<span class="chip${warn?' warn':''}">${esc(x.n)} <small>${x.v?fmt(x.v):id}</small><button aria-label="Remove ${esc(x.n)}" data-act="rm" data-side="${side}" data-ad="${ai}" data-i="${i}">×</button></span>`}
+  return `<span class="chip${warn?' warn':''}">${esc(x.n)} <small>${x.v?fmt(x.v):"no value"}</small><button aria-label="Remove ${esc(x.n)}" data-act="rm" data-side="${side}" data-ad="${ai}" data-i="${i}">×</button></span>`}
 const sum=a=>a.reduce((t,id)=>t+info(id).v,0);
 
 function summary(ad){
@@ -289,13 +289,13 @@ function showResults(){
     h+=`<p class="mute" style="padding:8px 4px">Your items, highest value first. Tap one to add it. Items you own twice can be added twice.</p>`+
       inv.filter(x=>!st.nft.includes(x.id)).map(x=>({x,left:x.c-st.ads[target.ai].offer.filter(i=>i===x.id).length}))
         .filter(r=>r.left>0).sort((a,b)=>info(b.x.id).v-info(a.x.id).v)
-        .map(r=>`<button class="res" data-pick="${r.x.id}"><b>${esc(r.x.n)}${r.left>1?' ×'+r.left:''}</b><span>${info(r.x.id).v?fmt(info(r.x.id).v):r.x.id}</span></button>`).join('');
+        .map(r=>`<button class="res" data-pick="${r.x.id}"><b>${esc(r.x.n)}${r.left>1?' ×'+r.left:''}</b><span>${info(r.x.id).v?fmt(info(r.x.id).v):"no value"}</span></button>`).join('');
   }else if(!q){
     h+=`<p class="mute" style="padding:12px 4px">Type a name. The 3 closest items show here.</p>`;
   }else{
     const top=list.map(id=>[score(items[id],q),id]).filter(r=>r[0]!==null)
       .sort((x,y)=>x[0]-y[0]||items[y[1]].v-items[x[1]].v).slice(0,3).map(r=>r[1]);
-    h+=top.map(id=>`<button class="res" data-pick="${id}"><b>${esc(items[id].n)}</b><span>${items[id].v?fmt(items[id].v):id}</span></button>`).join('');
+    h+=top.map(id=>`<button class="res" data-pick="${id}"><b>${esc(items[id].n)}</b><span>${items[id].v?fmt(items[id].v):"no value"}</span></button>`).join('');
     if(!top.length&&!h)h=`<p class="mute" style="padding:12px 4px">No close match.</p>`;
   }
   $('results').innerHTML=h;

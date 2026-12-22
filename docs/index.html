@@ -55,6 +55,7 @@ textarea{font-family:var(--mono);font-size:12px;min-height:110px;resize:vertical
 .sum b{font-size:17px;font-variant-numeric:tabular-nums}
 .sum b.good{color:var(--good)}.sum b.bad{color:var(--bad)}
 .invrow{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.mv{width:110px;min-height:34px;padding:4px 8px;text-align:right}
 .invrow span{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
 .res{display:flex;justify-content:space-between;gap:10px;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 4px}
 .res b{font-weight:500}
@@ -140,8 +141,9 @@ let target=null;
 
 const blank=n=>({name:'Ad '+n,offer:[],request:[],tags:[],off:false});
 const fmt=v=>v>=1e6?(v/1e6).toFixed(2).replace(/\.?0+$/,'')+'M':v>=1e3?(v/1e3).toFixed(1).replace(/\.0$/,'')+'K':String(v||0);
-let inv=[];const invName={};
-const info=id=>items[id]||{n:invName[id]||'Item '+id,a:'',v:0};
+let inv=[];const invName={};let manual={};
+try{manual=JSON.parse(localStorage.getItem('tab-manual'))||{}}catch(e){}
+const info=id=>{const x=items[id]||{n:invName[id]||'Item '+id,a:'',v:0};return x.v>0?x:Object.assign({},x,{v:manual[id]||0})};
 
 function save(){try{localStorage.setItem('tab-state',JSON.stringify(st))}catch(e){}}
 function loadSaved(){try{const s=JSON.parse(localStorage.getItem('tab-state'));if(s&&s.ads)st=s}catch(e){}
@@ -218,11 +220,19 @@ function out(){
 }
 function renderInv(){
   if(!inv.length)return;
-  const rows=inv.map(x=>({n:x.n,c:x.c,v:(items[x.id]||{v:0}).v})).sort((a,b)=>b.v*b.c-a.v*a.c);
+  const rows=inv.map(x=>({id:x.id,n:x.n,c:x.c,v:info(x.id).v,live:!!(items[x.id]&&items[x.id].v>0)})).sort((a,b)=>b.v*b.c-a.v*a.c);
   const total=rows.reduce((t,r)=>t+r.v*r.c,0),copies=rows.reduce((t,r)=>t+r.c,0);
   $('invStatus').textContent=copies+' items · '+fmt(total);
-  $('invList').innerHTML=rows.map(r=>`<div class="invrow"><b style="font-weight:500">${esc(r.n)}${r.c>1?' ×'+r.c:''}</b><span>${r.v?fmt(r.v*r.c):'no value'}</span></div>`).join('');
+  $('invList').innerHTML=rows.map(r=>`<div class="invrow"><b style="font-weight:500">${esc(r.n)}${r.c>1?' ×'+r.c:''}</b>`+
+    (r.live?`<span>${fmt(r.v*r.c)}</span>`:`<input class="mv" type="text" inputmode="text" data-mv="${r.id}" aria-label="Your value for ${esc(r.n)}" placeholder="set value" value="${manual[r.id]?fmt(manual[r.id]):''}">`)+`</div>`).join('')+
+    (rows.some(r=>!r.live)?'<p class="mute" style="padding-top:8px">Items without a Rolimons value use the value you type. It is saved on this device and ignored as soon as Rolimons has a value.</p>':'');
 }
+$('invList').addEventListener('change',e=>{
+  const id=e.target.dataset&&e.target.dataset.mv;if(!id)return;
+  const v=pv(e.target.value);if(v)manual[id]=v;else delete manual[id];
+  try{localStorage.setItem('tab-manual',JSON.stringify(manual))}catch(err){}
+  renderAll();
+});
 function renderAll(){$('mode').value=st.mode;renderInv();renderAds();renderNft();out();save()}
 
 document.addEventListener('click',e=>{

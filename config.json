@@ -1,9 +1,108 @@
 {
   "mode": "fixed",
-  "ads": [],
+  "ads": [
+    {
+      "name": "Ad 1",
+      "offer_item_ids": [
+        17237675,
+        56561579,
+        1080949,
+        20643315
+      ],
+      "request_item_ids": [
+        1743903423,
+        93131552,
+        106689944
+      ],
+      "request_tags": [
+        "upgrade"
+      ]
+    },
+    {
+      "name": "Ad 2",
+      "offer_item_ids": [
+        56561579,
+        1080949,
+        20643315,
+        110336757
+      ],
+      "request_item_ids": [
+        8795516,
+        878895806,
+        84012460
+      ],
+      "request_tags": [
+        "upgrade"
+      ]
+    },
+    {
+      "name": "Ad 2",
+      "offer_item_ids": [
+        1080949,
+        20643315,
+        110336757
+      ],
+      "request_item_ids": [
+        146071355,
+        292969932,
+        494291269
+      ],
+      "request_tags": [
+        "upgrade"
+      ]
+    },
+    {
+      "name": "Ad 3",
+      "offer_item_ids": [
+        17237675,
+        1080949,
+        20643315,
+        110336757
+      ],
+      "request_item_ids": [
+        17521857429,
+        60115635,
+        6550129
+      ],
+      "request_tags": [
+        "upgrade"
+      ]
+    },
+    {
+      "name": "Ad 4",
+      "offer_item_ids": [
+        56561579,
+        1080949,
+        17237675
+      ],
+      "request_item_ids": [
+        4255053867,
+        878895806,
+        1073690
+      ],
+      "request_tags": [
+        "adds"
+      ]
+    },
+    {
+      "name": "Ad 5",
+      "offer_item_ids": [
+        56561579,
+        20643315,
+        110336757
+      ],
+      "request_item_ids": [
+        141742418,
+        8796225,
+        120307951
+      ],
+      "request_tags": [
+        "upgrade"
+      ]
+    }
+  ],
   "not_for_trade": [
-    111111111,
-    222222222
+    2566015124
   ],
   "not_for_trade_names": [
     "nft"

@@ -121,6 +121,10 @@ textarea{font-family:var(--mono);font-size:12px;min-height:110px;resize:vertical
   <div class="panel">
     <div class="row between"><h2 id="sheetTitle">Add an item</h2><button class="ghost" id="closeSheet">Close</button></div>
     <input type="search" id="q" placeholder="Search by name, or type an item ID" autocomplete="off">
+    <div class="row" id="rangeRow" style="display:none;flex-wrap:nowrap">
+      <input type="text" id="vmin" inputmode="text" placeholder="Min value, ex 50k" autocomplete="off" aria-label="Minimum value">
+      <input type="text" id="vmax" inputmode="text" placeholder="Max value, ex 200k" autocomplete="off" aria-label="Maximum value">
+    </div>
     <div class="results" id="results"></div>
   </div>
 </div>
@@ -241,13 +245,15 @@ $('mode').onchange=e=>{st.mode=e.target.value;out();save()};
 $('addAd').onclick=()=>{st.ads.push(blank(st.ads.length+1));renderAll()};
 $('addNft').onclick=()=>openSheet({side:'nft'});
 
-function openSheet(t){target=t;$('sheetTitle').textContent=t.side==='nft'?'Add a not-for-trade item':(t.side==='offer'?'Offer an item':'Request an item');
+function openSheet(t){target=t;$('rangeRow').style.display=t.side==='request'?'flex':'none';$('sheetTitle').textContent=t.side==='nft'?'Add a not-for-trade item':(t.side==='offer'?'Offer an item':'Request an item');
   $('sheet').classList.add('open');$('q').value='';showResults();$('q').focus()}
 function closeSheet(){$('sheet').classList.remove('open')}
 $('closeSheet').onclick=closeSheet;
 $('sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
-$('q').oninput=showResults;
+$('q').oninput=showResults;$('vmin').oninput=showResults;$('vmax').oninput=showResults;
+function pv(s){s=(s||'').toLowerCase().replace(/[\s,]/g,'');if(!s)return null;const m=s.match(/^(\d*\.?\d+)([km]?)$/);
+  return m?parseFloat(m[1])*(m[2]==='k'?1e3:m[2]==='m'?1e6:1):null}
 const norm=s=>s.toLowerCase().replace(/[^a-z0-9 ]/g,'');
 function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array.from({length:n+1},(_,j)=>j);
   for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
@@ -268,6 +274,15 @@ function score(x,q){ // lower is closer; null = no match
 function showResults(){
   const q=norm($('q').value.trim());const raw=$('q').value.trim();let h='';
   if(/^\d{4,}$/.test(raw)&&!items[raw])h=`<button class="res" data-pick="${raw}"><b>Add item ID ${raw}</b><span>ID</span></button>`;
+  const lo=pv($('vmin').value),hi=pv($('vmax').value);
+  if(target&&target.side==='request'&&list.length&&(lo!==null||hi!==null)){
+    let ids=list.filter(id=>{const v=items[id].v;return v>0&&(lo===null||v>=lo)&&(hi===null||v<=hi)});
+    if(q)ids=ids.map(id=>[score(items[id],q),id]).filter(r=>r[0]!==null).sort((x,y)=>x[0]-y[0]||items[y[1]].v-items[x[1]].v).map(r=>r[1]);
+    const label=`${ids.length} item${ids.length===1?'':'s'} from ${lo===null?'0':fmt(lo)} to ${hi===null?'any value':fmt(hi)}`;
+    h+=`<p class="mute" style="padding:8px 4px">${label}</p>`+ids.slice(0,300).map(id=>`<button class="res" data-pick="${id}"><b>${esc(items[id].n)}</b><span>${fmt(items[id].v)}</span></button>`).join('');
+    if(ids.length>300)h+=`<p class="mute" style="padding:8px 4px">Showing the first 300. Narrow the range to see the rest.</p>`;
+    $('results').innerHTML=h;return;
+  }
   if(!list.length){
     h+=`<p class="mute" style="padding:12px 4px">No item list yet, so names can't be searched.</p><button class="primary" id="goLoad">Load the item list</button>`;
   }else if(!q&&target&&target.side==='offer'&&inv.length){

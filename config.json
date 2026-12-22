@@ -38,17 +38,15 @@
     {
       "name": "Ad 2",
       "offer_item_ids": [
+        56561579,
         1080949,
-        20643315,
-        110336757
+        110336757,
+        17237675
       ],
-      "request_item_ids": [
-        146071355,
-        292969932,
-        494291269
-      ],
+      "request_item_ids": [],
       "request_tags": [
-        "upgrade"
+        "downgrade",
+        "demand"
       ]
     },
     {

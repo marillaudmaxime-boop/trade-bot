@@ -25,7 +25,7 @@ jobs:
           out = []
           for item_id, x in data["items"].items():
               value = x[3] if x[3] and x[3] > 0 else (x[2] if x[2] and x[2] > 0 else 0)
-              out.append([int(item_id), x[0], x[1] or "", value])
+              out.append([int(item_id), x[0], x[1] or "", value, 1 if x[3] and x[3] > 0 else 0])
           assert len(out) > 100, "item list looks too small"
           json.dump(out, open("docs/items.json", "w"), separators=(",", ":"))
           print(len(out), "items")

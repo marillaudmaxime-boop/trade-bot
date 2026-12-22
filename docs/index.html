@@ -151,7 +151,7 @@ function loadSaved(){try{const s=JSON.parse(localStorage.getItem('tab-state'));i
   try{const c=JSON.parse(localStorage.getItem('tab-items'));if(c)setItems(c)}catch(e){}}
 
 function setItems(arr){ // arr: [[id,name,acr,value],...]
-  items={};arr.forEach(([id,n,a,v])=>{items[id]={n,a,v}});
+  items={};arr.forEach(([id,n,a,v,f])=>{items[id]={n,a,v,f}});
   list=arr.map(([id])=>+id).sort((x,y)=>items[y].v-items[x].v);
   const k=arr.length;$('itemStatus').textContent=k+' items loaded';
   $('loadBox').style.display='none';
@@ -224,7 +224,7 @@ function renderInv(){
   const total=rows.reduce((t,r)=>t+r.v*r.c,0),copies=rows.reduce((t,r)=>t+r.c,0);
   $('invStatus').textContent=copies+' items · '+fmt(total);
   $('invList').innerHTML=rows.map(r=>`<div class="invrow"><b style="font-weight:500">${esc(r.n)}${r.c>1?' ×'+r.c:''}</b>`+
-    (r.live?`<span>${fmt(r.v*r.c)}</span>`:`<input class="mv" type="text" inputmode="text" data-mv="${r.id}" aria-label="Your value for ${esc(r.n)}" placeholder="${invRap[r.id]?'RAP '+fmt(invRap[r.id]):'set value'}" value="${manual[r.id]?fmt(manual[r.id]):''}">`)+`</div>`).join('')+
+    (r.live?`<span>${items[r.id].f===0?'RAP ':''}${fmt(r.v*r.c)}</span>`:`<input class="mv" type="text" inputmode="text" data-mv="${r.id}" aria-label="Your value for ${esc(r.n)}" placeholder="${invRap[r.id]?'RAP '+fmt(invRap[r.id]):'set value'}" value="${manual[r.id]?fmt(manual[r.id]):''}">`)+`</div>`).join('')+
     (rows.some(r=>!r.live)?'<p class="mute" style="padding-top:8px">Items missing from the Rolimons list use the value you type, or the Roblox RAP if you type nothing. A Rolimons value always wins.</p>':'');
 }
 $('invList').addEventListener('change',e=>{

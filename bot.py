@@ -88,7 +88,7 @@ def post_ad(ad: dict) -> bool:
         data = r.json()
     except ValueError:
         data = {}
-    if r.status_code == 200 and data.get("success", True):
+    if r.status_code in (200, 201) and data.get("success", True):
         log.info("Trade ad posted: %s", payload)
         return True
     log.warning("Ad failed (%s): %s", r.status_code, r.text[:200])

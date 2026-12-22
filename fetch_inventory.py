@@ -83,6 +83,7 @@ for kind in ("DynamicHead", "Head", "Face"):
             print("v2 inventory", kind, "sample keys:", sorted(rows[0].keys()))
         for n, it in enumerate(rows):
             aid = it.get("assetId") or it.get("id")
+            print("  seen", kind, aid, it.get("name"), "| in Rolimons list:", aid in known)
             if aid in known:
                 key = it.get("userAssetId") or it.get("instanceId") or it.get("collectibleItemInstanceId") or f"{kind}-{aid}-{found}-{n}"
                 if key not in owned:
@@ -92,7 +93,7 @@ for kind in ("DynamicHead", "Head", "Face"):
         if not cursor:
             break
         time.sleep(0.5)
-    print("v2 inventory", kind, ":", found, "items scanned")
+    print("v2 inventory", kind, ":", found, "items scanned;", len(known), "known limiteds")
     time.sleep(0.5)
 
 counts, names, rap = {}, {}, {}

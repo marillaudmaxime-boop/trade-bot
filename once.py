@@ -17,6 +17,8 @@ def main():
 
     seen = set(json.loads(bot.SEEN_FILE.read_text())) if bot.SEEN_FILE.exists() else None
     r = bot.rbx_get("https://trades.roblox.com/v1/trades/Inbound", limit=25, sortOrder="Desc")
+    c = bot.ROBLOSECURITY
+    bot.log.info("Cookie shape: length=%d, starts_with_warning=%s, ends_ok=%s", len(c), c.startswith("_|WARNING"), c.endswith("|_") is False)
     bot.log.info("Roblox inbound trades: HTTP %s", r.status_code)
     if r.status_code == 401:
         bot.log.warning("Roblox rejected the cookie (401): %s", r.text[:150])

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Single pass for scheduled runners (GitHub Actions): post one ad, check inbound trades once."""
 import json
+import os
 import time
 
 import requests
@@ -8,11 +9,28 @@ import requests
 import bot
 
 
+def in_window():
+    """ACTIVE_HOURS like "16-7" (Paris time, start-end, may wrap past midnight). Empty = always on."""
+    spec = os.environ.get("ACTIVE_HOURS", "").strip()
+    if not spec:
+        return True
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    start, end = (int(x) for x in spec.split("-"))
+    h = datetime.now(ZoneInfo("Europe/Paris")).hour
+    return start <= h < end if start < end else (h >= start or h < end)
+
+
 def main():
     import adgen
-    import os
     n = int(os.environ.get("ADS_PER_RUN", "1"))
+    if not in_window():
+        bot.log.info("Outside the active hours, no ad this time.")
+        return
     for i in range(n):
+        if not in_window():
+            bot.log.info("Active hours are over.")
+            return
         problem = ""
         try:
             if not bot.post_ad(adgen.random_ad(bot.USER_ID, bot.ROBLOSECURITY)):

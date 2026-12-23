@@ -84,6 +84,12 @@ textarea{font-family:var(--mono);font-size:12px;min-height:110px;resize:vertical
     <div id="invList"><p class="mute">Not loaded yet. It updates every 6 hours.</p></div>
   </section>
 
+  <section class="card" id="actCard">
+    <h2>Busiest hours</h2>
+    <p class="mute">How many trade ads Rolimons gets per hour of the day (Paris time). It is measured every hour, so it gets better over a few days.</p>
+    <div id="actBody" class="mute">Loading...</div>
+  </section>
+
   <section class="card">
     <h2>2. Mode</h2>
     <select id="mode" aria-label="Mode">
@@ -150,14 +156,14 @@ textarea{font-family:var(--mono);font-size:12px;min-height:110px;resize:vertical
   </div>
 </div>
 
-<script>window.PANEL={prefix:'ami-',config:'config_ami.json',items:'../items.json',inv:'inventory.json'};</script>
+<script>window.PANEL={prefix:'ami-',config:'config_ami.json',items:'../items.json',inv:'inventory.json',activity:'../activity.json'};</script>
 <script>
 const TAGS=['any','upgrade','downgrade','demand','rares','adds','projecteds','robux'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let items={};            // id -> {n,a,v}
 let list=[];             // sorted for search
-const P=window.PANEL||{},PFX=P.prefix||'tab-',CFG_PATH=P.config||'config.json',ITEMS_URL=P.items||'items.json',INV_URL=P.inv||'inventory.json';
+const P=window.PANEL||{},PFX=P.prefix||'tab-',CFG_PATH=P.config||'config.json',ITEMS_URL=P.items||'items.json',INV_URL=P.inv||'inventory.json',ACT_URL=P.activity||'activity.json';
 let st={mode:'fixed',ads:[],nft:[],words:['nft'],extra:{}};
 let target=null;
 
@@ -421,6 +427,28 @@ async function autoLoad(){ // works when the panel is hosted next to items.json 
   try{const r=await fetch(INV_URL,{cache:'no-cache'});if(!r.ok)return;
     const a=await r.json();if(!Array.isArray(a)||!Array.isArray(a[0]))return;
     inv=a.map(([id,n,c,r])=>({id,n,c,rap:r||0}));inv.forEach(x=>{invName[x.id]=x.n;invRap[x.id]=x.rap});renderAll()}catch(e){}}
+
+async function loadActivity(){
+  const box=$('actBody');
+  try{
+    const r=await fetch(ACT_URL,{cache:'no-cache'});if(!r.ok)throw 0;
+    const d=await r.json();
+    const fm=new Intl.DateTimeFormat('en-GB',{hour:'numeric',hourCycle:'h23',timeZone:'Europe/Paris'});
+    const sum=Array(24).fill(0),cnt=Array(24).fill(0);
+    d.forEach(([t,n,s])=>{if(s>0){const hr=+fm.format(new Date(t*1000));sum[hr]+=n/s*3600;cnt[hr]++}});
+    const filled=cnt.filter(c=>c>0).length,total=d.length;
+    if(filled<20||total<48){box.textContent='Collecting data: '+total+' measurements so far. Check back in a couple of days.';return}
+    const rate=sum.map((s,i)=>cnt[i]?s/cnt[i]:0),mx=Math.max(...rate)||1;
+    let bs=0,bv=-1;for(let s=0;s<24;s++){let v=0;for(let k=0;k<15;k++)v+=rate[(s+k)%24];if(v>bv){bv=v;bs=s}}
+    const be=(bs+15)%24,hh=x=>x+'h';
+    box.className='';
+    box.innerHTML=`<p><b>Best 15 hours so far: ${hh(bs)} to ${hh(be)}</b> (Paris time). Set the bot's active hours to ${bs}-${be}.</p>`+
+      `<div style="display:flex;align-items:flex-end;gap:2px;height:70px;margin-top:8px">`+rate.map((v,i)=>{const inw=((i-bs+24)%24)<15;
+        return `<div title="${i}h: about ${Math.round(v)} ads/hour" style="flex:1;height:${Math.max(3,Math.round(v/mx*100))}%;background:${inw?'#4c7dff':'#2a3556'};border-radius:2px"></div>`}).join('')+
+      `</div><div class="mute" style="display:flex;justify-content:space-between;font-size:11px"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div>`;
+  }catch(e){box.textContent='No data yet.'}
+}
+loadActivity();
 loadSaved();renderAll();autoLoad();
 </script>
 </body>

@@ -32,6 +32,7 @@ jobs:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           ADS_PER_RUN: "3"
+          ACCOUNT_LABEL: "main account"
         run: python once.py
       - name: Save seen trades
         uses: actions/cache/save@v4

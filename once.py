@@ -13,10 +13,17 @@ def main():
     import os
     n = int(os.environ.get("ADS_PER_RUN", "1"))
     for i in range(n):
+        problem = ""
         try:
-            bot.post_ad(adgen.random_ad(bot.USER_ID, bot.ROBLOSECURITY))
+            if not bot.post_ad(adgen.random_ad(bot.USER_ID, bot.ROBLOSECURITY)):
+                problem = bot.LAST_AD_ERROR or "Rolimons refused the ad"
         except Exception as e:
             bot.log.warning("Ad error: %s", e)
+            problem = str(e)
+        # Discord alert at most about once every 3 hours while the problem lasts (stateless: one 15-min slot in 12)
+        if problem and int(time.time() // 900) % 12 == 0:
+            who = os.environ.get("ACCOUNT_LABEL", "main account")
+            bot.notify("Trade ads are failing", f"{who}: {problem}")
         if n > 1:
             time.sleep(15 * 60 + 15)  # Rolimons allows one ad per 15 minutes
 

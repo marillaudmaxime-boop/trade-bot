@@ -71,6 +71,9 @@ def notify(title: str, body: str):
 
 
 # ---------------------------------------------------------------- Rolimons ads
+LAST_AD_ERROR = ""
+
+
 def post_ad(ad: dict) -> bool:
     payload = {
         "player_id": USER_ID,
@@ -92,6 +95,8 @@ def post_ad(ad: dict) -> bool:
         log.info("Trade ad posted: %s", payload)
         return True
     log.warning("Ad failed (%s): %s", r.status_code, r.text[:200])
+    global LAST_AD_ERROR
+    LAST_AD_ERROR = f"HTTP {r.status_code}: {r.text[:150]}"
     return False
 
 

@@ -25,6 +25,8 @@ jobs:
           CONFIG_FILE: config_ami.json
           INV_FILE: docs/ami/inventory.json
           ADS_PER_RUN: "3"
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          ACCOUNT_LABEL: "friend account"
         run: |
           if [ -z "$ROBLOX_USER_ID" ] || [ -z "$ROLI_VERIFICATION" ]; then
             echo "Second account secrets are not set yet, skipping."

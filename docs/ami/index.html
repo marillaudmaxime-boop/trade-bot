@@ -93,6 +93,20 @@ textarea{font-family:var(--mono);font-size:12px;min-height:110px;resize:vertical
     </select>
   </section>
 
+  <section class="card" id="genCard">
+    <h2>Quick variants</h2>
+    <p class="mute">Pick an item you want. The panel builds several ads that offer different combinations of your own items worth about the same as it.</p>
+    <div class="row"><button id="genPick">Choose the item I want</button><span id="genWant" class="mute"></span></div>
+    <div class="row" style="flex-wrap:nowrap">
+      <input type="text" id="genLo" inputmode="numeric" value="85" aria-label="Minimum percent of its value">
+      <input type="text" id="genHi" inputmode="numeric" value="110" aria-label="Maximum percent of its value">
+      <input type="text" id="genN" inputmode="numeric" value="5" aria-label="Number of ads">
+    </div>
+    <p class="mute">Offer worth from % to % of it, and how many ads (left, middle, right).</p>
+    <select id="genTag" aria-label="Tag"><option value="upgrade">upgrade</option><option value="any">any</option><option value="adds">adds</option><option value="demand">demand</option><option value="rares">rares</option><option value="projecteds">projecteds</option><option value="downgrade">downgrade</option><option value="robux">robux</option></select>
+    <div class="row"><button class="primary" id="genGo">Make the ads</button><span id="genMsg" class="note"></span></div>
+  </section>
+
   <div id="ads" style="display:contents"></div>
   <div class="row"><button id="addAd">+ Add an ad</button></div>
 
@@ -260,10 +274,37 @@ document.addEventListener('input',e=>{
 });
 $('words').oninput=e=>{st.words=e.target.value.split(',').map(s=>s.trim()).filter(Boolean);out();save()};
 $('mode').onchange=e=>{st.mode=e.target.value;out();save()};
+
+let gen={want:null};
+function genLabel(){$('genWant').textContent=gen.want?`${info(gen.want).n} · ${fmt(info(gen.want).v)}`:''}
+$('genPick').onclick=()=>openSheet({side:'gen'});
+$('genGo').onclick=()=>{
+  const msg=t=>{$('genMsg').textContent=t};msg('');
+  if(!gen.want)return msg('Choose the item you want first.');
+  const W=info(gen.want).v;if(!W)return msg('That item has no value, so no match can be computed.');
+  if(!inv.length)return msg('Your inventory is not loaded yet.');
+  const lo=(parseFloat($('genLo').value)||85)/100,hi=(parseFloat($('genHi').value)||110)/100,N=Math.max(1,Math.min(12,parseInt($('genN').value)||5));
+  const bad=x=>st.nft.includes(x.id)||st.words.some(w=>w&&x.n.toLowerCase().includes(w.toLowerCase()));
+  const pool=[];inv.forEach(x=>{if(bad(x)||info(x.id).v<=0)return;for(let k=0;k<Math.min(x.c,4);k++)pool.push(x.id)});
+  const combos=new Map(),n=pool.length,mid=(lo+hi)/2*W;
+  const add=a=>{const s=a.reduce((t,id)=>t+info(id).v,0);if(s>=lo*W&&s<=hi*W){const key=a.slice().sort().join(',');if(!combos.has(key))combos.set(key,{ids:a.slice().sort((x,y)=>info(y).v-info(x).v),s})}};
+  for(let a=0;a<n;a++){add([pool[a]]);for(let b=a+1;b<n;b++){add([pool[a],pool[b]]);for(let c=b+1;c<n;c++){add([pool[a],pool[b],pool[c]]);for(let d=c+1;d<n;d++)add([pool[a],pool[b],pool[c],pool[d]])}}}
+  const left=[...combos.values()],use={},made=[];
+  while(made.length<N&&left.length){
+    let bi=0,bs=1e18;
+    left.forEach((c,i)=>{const sc=Math.abs(c.s-mid)/W+0.12*c.ids.reduce((t,id)=>t+(use[id]||0),0);if(sc<bs){bs=sc;bi=i}});
+    const c=left.splice(bi,1)[0];c.ids.forEach(id=>use[id]=(use[id]||0)+1);made.push(c);
+  }
+  if(!made.length)return msg('No combination of your items lands in that range. Try a wider range.');
+  const tag=$('genTag').value,nm=info(gen.want).n;
+  st.ads=st.ads.filter(a=>a.offer.length||a.request.length||a.tags.length);
+  made.forEach((c,i)=>st.ads.push({name:`${nm} ${i+1}`,offer:c.ids,request:[gen.want],tags:[tag],off:false}));
+  msg(made.length+' ad(s) added below.');renderAll();
+};
 $('addAd').onclick=()=>{st.ads.push(blank(st.ads.length+1));renderAll()};
 $('addNft').onclick=()=>openSheet({side:'nft'});
 
-function openSheet(t){target=t;$('rangeRow').style.display=t.side==='request'?'flex':'none';$('sheetTitle').textContent=t.side==='nft'?'Add a not-for-trade item':(t.side==='offer'?'Offer an item':'Request an item');
+function openSheet(t){target=t;$('rangeRow').style.display=t.side==='request'?'flex':'none';$('sheetTitle').textContent=t.side==='gen'?'The item you want':t.side==='nft'?'Add a not-for-trade item':(t.side==='offer'?'Offer an item':'Request an item');
   $('sheet').classList.add('open');$('q').value='';showResults();$('q').focus()}
 function closeSheet(){$('sheet').classList.remove('open')}
 $('closeSheet').onclick=closeSheet;
@@ -323,6 +364,7 @@ $('results').addEventListener('click',e=>{
 });
 $('results').onclick=e=>{
   const b=e.target.closest('[data-pick]');if(!b||!target)return;const id=+b.dataset.pick;
+  if(target.side==='gen'){gen.want=id;genLabel();closeSheet();return}
   if(target.side==='nft'){if(!st.nft.includes(id))st.nft.push(id)}
   else{const arr=st.ads[target.ai][target.side];
     const owned=(inv.find(x=>x.id===id)||{c:1}).c,used=arr.filter(x=>x===id).length;

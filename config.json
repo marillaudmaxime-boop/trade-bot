@@ -4,31 +4,29 @@
     {
       "name": "Ad 1",
       "offer_item_ids": [
-        17237675,
-        56561579
+        17237675
       ],
       "request_item_ids": [
-        66330295,
-        323476069,
-        891980433
+        22920501,
+        20418682,
+        2409285794
       ],
       "request_tags": [
-        "upgrade"
+        "downgrade"
       ]
     },
     {
       "name": "Ad 2",
       "offer_item_ids": [
-        17237675,
         56561579
       ],
       "request_item_ids": [
-        169444294,
-        182509980,
-        220248530
+        65417235,
+        1172161,
+        19264845
       ],
       "request_tags": [
-        "adds"
+        "downgrade"
       ]
     },
     {

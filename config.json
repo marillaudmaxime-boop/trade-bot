@@ -46,11 +46,15 @@
     {
       "name": "Ad 4",
       "offer_item_ids": [
-        44114667
+        44114667,
+        17237675,
+        56561579
       ],
       "request_item_ids": [],
       "request_tags": [
-        "downgrade"
+        "downgrade",
+        "demand",
+        "any"
       ]
     },
     {

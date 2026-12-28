@@ -1,0 +1,26 @@
+name: probe
+on: workflow_dispatch
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          python3 - <<'PY'
+          import json, urllib.request
+          H={"User-Agent":"Mozilla/5.0 (personal trade panel)"}
+          def get(u):
+              try:
+                  return json.load(urllib.request.urlopen(urllib.request.Request(u,headers=H),timeout=60))
+              except Exception as e:
+                  print("FAIL",u,e); return None
+          for u in ["https://api.rolimons.com/items/v1/itemdetails","https://www.rolimons.com/itemapi/itemdetails"]:
+              d=get(u)
+              if not d: continue
+              items=d.get("items",{})
+              print(u,len(items))
+              for i,x in items.items():
+                  if any(k in x[0].lower() for k in ("sekkar","dusek")): print("  ",i,x)
+          d=get("https://catalog.roblox.com/v1/search/items?keyword=dusekkar&limit=10")
+          print("catalog", json.dumps(d)[:600] if d else None)
+          PY

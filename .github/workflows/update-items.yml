@@ -27,6 +27,11 @@ jobs:
               value = x[3] if x[3] and x[3] > 0 else (x[2] if x[2] and x[2] > 0 else 0)
               out.append([int(item_id), x[0], x[1] or "", value, 1 if x[3] and x[3] > 0 else 0])
           assert len(out) > 100, "item list looks too small"
+          # items the Rolimons list lacks (new limiteds): [id, name, value] entries kept in extra_items.json
+          have = {x[0] for x in out}
+          for e in json.load(open("extra_items.json")):
+              if int(e[0]) not in have:
+                  out.append([int(e[0]), e[1], "", int(e[2]), 1])
           json.dump(out, open("docs/items.json", "w"), separators=(",", ":"))
           print(len(out), "items")
           PY

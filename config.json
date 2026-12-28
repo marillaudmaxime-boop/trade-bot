@@ -4,49 +4,42 @@
     {
       "name": "Ad 1",
       "offer_item_ids": [
-        146071355,
         17237675,
         56561579
       ],
-      "request_item_ids": [
-        33872870,
-        306969564,
-        2222720521
-      ],
+      "request_item_ids": [],
       "request_tags": [
-        "upgrade"
+        "downgrade",
+        "demand",
+        "any"
       ]
     },
     {
       "name": "Ad 2",
       "offer_item_ids": [
         56561579,
-        146071355,
         17237675
       ],
-      "request_item_ids": [
-        151784526,
-        553970606,
-        4390890198
-      ],
+      "request_item_ids": [],
       "request_tags": [
-        "adds"
+        "downgrade",
+        "upgrade",
+        "any",
+        "demand"
       ]
     },
     {
       "name": "Ad 3",
       "offer_item_ids": [
         56561579,
-        146071355,
         17237675
       ],
-      "request_item_ids": [
-        106689944,
-        628771505,
-        4390890198
-      ],
+      "request_item_ids": [],
       "request_tags": [
-        "adds"
+        "upgrade",
+        "downgrade",
+        "any",
+        "demand"
       ]
     },
     {
@@ -54,8 +47,7 @@
       "offer_item_ids": [
         44114667,
         17237675,
-        56561579,
-        146071355
+        56561579
       ],
       "request_item_ids": [],
       "request_tags": [
@@ -68,15 +60,13 @@
     {
       "name": "Ad 5",
       "offer_item_ids": [
-        146071355
+        17237675
       ],
-      "request_item_ids": [
-        128208025,
-        128992838,
-        209995252
-      ],
+      "request_item_ids": [],
       "request_tags": [
-        "adds"
+        "downgrade",
+        "demand",
+        "any"
       ]
     }
   ],

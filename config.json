@@ -59,10 +59,10 @@
       ],
       "request_item_ids": [],
       "request_tags": [
-        "demand",
-        "rares",
         "downgrade",
-        "any"
+        "upgrade",
+        "demand",
+        "rares"
       ]
     },
     {

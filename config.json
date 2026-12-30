@@ -57,14 +57,16 @@
       "offer_item_ids": [
         44114667,
         17237675,
+        335086410,
         56561579
       ],
-      "request_item_ids": [],
+      "request_item_ids": [
+        553971558,
+        1029025,
+        439945661
+      ],
       "request_tags": [
-        "downgrade",
-        "upgrade",
-        "demand",
-        "rares"
+        "adds"
       ]
     },
     {

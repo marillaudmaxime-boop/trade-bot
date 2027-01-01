@@ -34,6 +34,23 @@ def _inventory(user_id: int, cookie: str):
     return _cache["items"]
 
 
+def _load_config() -> dict:
+    """Always use the latest saved ads: a run can last 45 minutes, so re-read the repo's file before each ad."""
+    repo = os.environ.get("GITHUB_REPOSITORY")
+    if repo:
+        try:
+            r = requests.get(
+                f"https://api.github.com/repos/{repo}/contents/{CONFIG_FILE.name}",
+                headers={"Accept": "application/vnd.github.raw+json", "Cache-Control": "no-cache"},
+                timeout=20,
+            )
+            if r.status_code == 200:
+                return json.loads(r.text)
+        except Exception as e:
+            print("Could not fetch the latest config, using the checked-out one:", e)
+    return json.loads(CONFIG_FILE.read_text())
+
+
 INV_FILE = Path(__file__).resolve().parent / os.environ.get("INV_FILE", "docs/inventory.json")
 
 
@@ -56,7 +73,7 @@ def _owns(ad: dict, counts: dict) -> bool:
 
 def random_ad(user_id: int, cookie: str) -> dict:
     """Dispatcher: config 'mode' is 'fixed' (your own ads), 'random', or 'mixed'."""
-    cfg = json.loads(CONFIG_FILE.read_text())
+    cfg = _load_config()
     mode = cfg.get("mode", "random")
     ads = [a for a in cfg.get("ads", []) if not a.get("disabled")]
     banned = set(cfg.get("not_for_trade", []))
